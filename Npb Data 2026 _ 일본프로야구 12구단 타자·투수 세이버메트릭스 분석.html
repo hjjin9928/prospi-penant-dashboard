@@ -1,0 +1,2352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="google-site-verification" content="0YOtOMw-0N4s1sIaNj3OO8f522MT-0aVa5drowr0htw" />
+  <title>Npb Data 2026 | 일본프로야구 12구단 타자·투수 세이버메트릭스 분석</title>
+  <meta name="description" content="2026 NPB 일본프로야구 12개 구단 타자·투수 성적, 타구 방향, 코스별 히트맵, WAR·wRC+·FIP·SIERA·구종별 Pitch Value 분석 대시보드" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://npbdata.netlify.app/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Npb Data 2026 | 일본프로야구 12구단 타자·투수 세이버메트릭스 분석" />
+  <meta property="og:description" content="2026 NPB 일본프로야구 12개 구단 타자·투수 성적, 타구 방향, 코스별 히트맵, WAR·wRC+·FIP·SIERA·구종별 Pitch Value 분석 대시보드" />
+  <meta property="og:url" content="https://npbdata.netlify.app/" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      font-family: 'Inter', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      overflow-x: hidden;
+      max-width: 100%;
+    }
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      max-width: 100%;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .course-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 3px;
+    }
+    .course-cell {
+      min-height: 54px;
+      border-radius: 6px;
+      padding: 3px 2px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .course-cell:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+      z-index: 2;
+    }
+    .sz-top { border-top: 2px solid #0f172a !important; }
+    .sz-bottom { border-bottom: 2px solid #0f172a !important; }
+    .sz-left { border-left: 2px solid #0f172a !important; }
+    .sz-right { border-right: 2px solid #0f172a !important; }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-5 sm:px-8 lg:px-10 py-3 flex flex-col gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-extrabold text-sm shrink-0">
+          NPB
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">Npb Data 2026</h1>
+          <p class="text-xs text-slate-400">12개 구단 · 타자 359명 · 투수 379명 (f3 · baseballdata.jp · NPB BASEMENT)</p>
+        </div>
+      </div>
+      <nav id="mainNav" class="flex flex-nowrap items-center gap-1 sm:gap-1.5 bg-slate-800/80 p-1 rounded-xl w-full sm:w-fit overflow-x-auto">
+        <button data-tab="teams" class="tab-btn whitespace-nowrap shrink-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors bg-emerald-500 text-slate-950">팀 분석</button>
+        <button data-tab="batters" class="tab-btn whitespace-nowrap shrink-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors text-slate-300 hover:text-white hover:bg-slate-700/60">타자 분석</button>
+        <button data-tab="pitchers" class="tab-btn whitespace-nowrap shrink-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors text-slate-300 hover:text-white hover:bg-slate-700/60">투수 분석</button>
+        <button data-tab="saber" class="tab-btn whitespace-nowrap shrink-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors text-slate-300 hover:text-white hover:bg-slate-700/60">2026 세이버</button>
+        <button data-tab="method" class="tab-btn whitespace-nowrap shrink-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors text-slate-300 hover:text-white hover:bg-slate-700/60">분석 방법</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-5 sm:px-8 lg:px-10 py-5 sm:py-6 flex-1 min-w-0">
+    <!-- TAB 1: TEAMS -->
+    <section id="tab-teams" class="tab-panel space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="teamKpiRow"></div>
+
+      <!-- Team Pull/Center/Oppo + Field Diagram -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Stacked Bar -->
+        <div class="lg:col-span-7 min-w-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">구단별 당겨치기 / 중앙 / 밀어치기 비율</h2>
+              <p class="text-xs text-slate-500">막대를 클릭하면 우측 구장 분포가 해당 팀으로 전환됩니다 (양타 제외). · <a href="https://nf3.sakura.ne.jp/index.html" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-semibold hover:underline">f3 출처 ↗</a> · <a href="https://blogs.fangraphs.com/baseball-in-japan-is-surprisingly-similar/" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-semibold hover:underline">FanGraphs 참고 ↗</a></p>
+            </div>
+            <div class="flex flex-wrap gap-1" id="teamSortBtns">
+              <button data-sort="pull" class="team-sort-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white">당겨치기순</button>
+              <button data-sort="center" class="team-sort-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">중앙순</button>
+              <button data-sort="oppo" class="team-sort-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">밀어치기순</button>
+              <button data-sort="name" class="team-sort-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">이름순</button>
+            </div>
+          </div>
+          <div class="relative w-full" style="height: 580px;">
+            <canvas id="teamDirectionChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Team Field Diagram & Hit/HR/Out Split -->
+        <div class="lg:col-span-5 min-w-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-bold text-slate-900">좌 · 중 · 우 타구 분포</h2>
+              <p class="text-xs text-slate-500">안타 · 홈런 · 아웃 방향별 NPB 평균 비교</p>
+            </div>
+            <select id="teamFieldSelect" class="text-xs sm:text-sm font-semibold border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div id="teamFieldSvgWrap" class="flex justify-center"></div>
+          <div class="relative h-48">
+            <canvas id="teamDetailSplitChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Team Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">12개 구단 타격 및 타구 방향 요약</h2>
+          <span class="text-xs text-slate-500">열 제목 클릭 시 정렬</span>
+        </div>
+        <div class="table-scroll scrollbar-thin">
+          <table class="w-full text-[10px] sm:text-xs text-left tabular-nums leading-tight whitespace-nowrap" id="teamTable">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+              <tr>
+                <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900" data-tcol="ko_team">구단</th>
+                <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900" data-tcol="leg">리그</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-tcol="count">타자수</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-tcol="pa">PA</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-tcol="avg">타율</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-tcol="ops">OPS</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-tcol="pullPct">당겨치기%</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-tcol="centerPct">중앙%</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-tcol="oppoPct">밀어치기%</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-tcol="lPct">좌/중/우</th>
+              </tr>
+            </thead>
+            <tbody id="teamTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BATTERS -->
+    <section id="tab-batters" class="tab-panel hidden space-y-6">
+      <!-- Filters -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">구단</label>
+            <select id="batterTeamFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">전체 구단 (12)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">포지션</label>
+            <select id="batterPosFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">전체 포지션</option>
+              <option value="포수">포수</option>
+              <option value="내야">내야</option>
+              <option value="외야">외야</option>
+              <option value="투수">투수(겸업)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">선수 선택</label>
+            <select id="batterSelectFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">타석 (좌/우/양)</label>
+            <select id="batterBatsFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">전체</option>
+              <option value="右">우타</option>
+              <option value="左">좌타</option>
+              <option value="両">양타</option>
+            </select>
+          </div>
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <label for="batterMinPaInput" class="text-xs font-semibold text-slate-600">최소 타석 (PA)</label>
+              <input id="batterMinPaInput" type="number" min="0" max="700" step="1" value="0" class="w-20 text-xs font-bold text-emerald-700 border border-slate-300 rounded-md px-2 py-0.5 text-right bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 tabular-nums" />
+            </div>
+            <input id="batterMinPa" type="range" min="0" max="550" step="10" value="0" class="w-full accent-emerald-600 cursor-pointer" />
+          </div>
+          <div class="sm:col-span-2 lg:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">선수명 검색 (한국어 · 일본어)</label>
+            <div class="flex gap-2">
+              <input id="batterSearch" type="text" placeholder="예: 곤도, 近藤, 사토, 佐藤..." class="flex-1 text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="batterResetBtn" type="button" class="inline-flex items-center px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 whitespace-nowrap transition cursor-pointer">초기화</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Batter Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-900">타자 목록 (<span id="batterTableCount">0명</span> · 행 클릭 시 상세 보기)</h2>
+          <span class="text-xs text-slate-500">열 제목 클릭 시 정렬</span>
+        </div>
+        <div class="table-scroll overflow-y-auto max-h-[390px] scrollbar-thin">
+          <table class="w-full text-[10px] sm:text-xs text-left tabular-nums leading-tight whitespace-nowrap">
+            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 sticky top-0 z-10">
+              <tr>
+                <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900" data-bcol="name_ko">선수명</th>
+                <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900" data-bcol="ko_team">구단</th>
+                <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900" data-bcol="pos">포지션</th>
+                <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900" data-bcol="bats">타석</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-bcol="pa">PA</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-bcol="avgNum">타율</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-bcol="opsNum">OPS</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-bcol="hr">HR</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-bcol="so">삼진</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-bcol="pullPct">당겨치기%</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-bcol="centerPct">중앙%</th>
+                <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900" data-bcol="oppoPct">밀어치기%</th>
+              </tr>
+            </thead>
+            <tbody id="batterTableBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+      <!-- Scatter + Batter Detail -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-5 min-w-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 flex flex-col">
+          <div class="mb-3">
+            <h2 class="text-base font-bold text-slate-900">당겨치기% vs 밀어치기% 분포</h2>
+            <p class="text-xs text-slate-500">우타자(파랑) · 좌타자(초록) 구분 표시 — 점을 클릭하면 상세 성적이 열립니다.</p>
+          </div>
+          <div class="relative h-80 flex-1">
+            <canvas id="batterScatterChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Batter Detail Card -->
+        <div class="lg:col-span-7 min-w-0 bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4" id="batterDetailPanel">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="bdNameKo" class="text-lg font-extrabold text-slate-900">-</h2>
+                <span id="bdNameJa" class="text-sm text-slate-500 font-medium">-</span>
+                <span id="bdTeamBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-white">-</span>
+                <span id="bdPosBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">-</span>
+                <span id="bdBatsBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">-</span>
+              </div>
+              <p id="bdStatsLine" class="text-xs sm:text-sm text-slate-600 mt-1 tabular-nums">-</p>
+            </div>
+            <a id="bdNf3Link" href="https://nf3.sakura.ne.jp/index.html" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline">출처 원문 보기 ↗</a>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+            <!-- Field + Dir Detail -->
+            <div class="md:col-span-5 min-w-0 space-y-3">
+              <div id="bdFieldSvg" class="flex justify-center"></div>
+              <div id="bdDirDetailWrap" class="bg-slate-50 rounded-xl p-3 text-xs space-y-1.5 border border-slate-200/80"></div>
+            </div>
+
+            <!-- 5x5 Course Heatmap -->
+            <div class="md:col-span-7 min-w-0 space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2"><h3 class="text-sm font-bold text-slate-800">5×5 코스별 성적</h3><a id="bdCourseLink" href="https://baseballdata.jp/" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">코스 출처 ↗</a></div>
+                <div class="flex flex-wrap gap-1.5">
+                  <select id="bdCourseSplit" class="text-xs font-semibold border border-slate-300 rounded-md px-2 py-1 bg-white">
+                    <option value="0">전체 투수</option>
+                    <option value="1">대 좌투수</option>
+                    <option value="2">대 우투수</option>
+                  </select>
+                  <select id="bdCourseMetric" class="text-xs font-semibold border border-slate-300 rounded-md px-2 py-1 bg-white">
+                    <option value="avg">색상: 타율</option>
+                    <option value="h">색상: 안타</option>
+                    <option value="hr">색상: 홈런</option>
+                    <option value="so">색상: 삼진</option>
+                    <option value="out">색상: 아웃</option>
+                  </select>
+                </div>
+              </div>
+              <div id="bdCourseGrid" class="course-grid"></div>
+              <p class="text-[11px] text-slate-500 text-center">굵은 테두리 3×3 영역이 스트라이크 존입니다 (포수 시점 기준).</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TAB 3: PITCHERS -->
+    <section id="tab-pitchers" class="tab-panel hidden space-y-6">
+      <!-- Pitcher Filters -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">구단</label>
+            <select id="pitcherTeamFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">전체 구단 (12)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">보직</label>
+            <select id="pitcherRoleFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="ALL">전체 보직</option>
+              <option value="선발">선발</option>
+              <option value="계투">계투</option>
+              <option value="마무리">마무리</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">선수 선택</label>
+            <select id="pitcherSelectFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">투수명 검색 (한국어 · 일본어)</label>
+            <div class="flex gap-2">
+              <input id="pitcherSearch" type="text" placeholder="예: 오카도메, 岡留, 야마모토..." class="flex-1 text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <button id="pitcherResetBtn" type="button" class="inline-flex items-center px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 whitespace-nowrap transition cursor-pointer">초기화</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pitcher List + Detail -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Pitcher Selector Table -->
+        <div class="lg:col-span-4 lg:h-0 lg:min-h-full min-w-0 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <h2 class="text-sm font-bold text-slate-900">투수 목록 (클릭하여 선택)</h2>
+            <span class="text-xs text-slate-500">총 AB순 정렬</span>
+          </div>
+          <div class="table-scroll overflow-y-auto flex-1 min-h-0 max-h-[480px] lg:max-h-none scrollbar-thin">
+            <table class="w-full text-[10px] sm:text-xs text-left tabular-nums leading-tight whitespace-nowrap">
+              <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 sticky top-0">
+                <tr>
+                  <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-pcol="name_ko">선수명</th>
+                  <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-pcol="ko_team">구단</th>
+                  <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-pcol="throwsKo">투구</th>
+                  <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-pcol="role">보직</th>
+                  <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-pcol="totalAb">AB</th>
+                  <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-pcol="avgNum">피안타율</th>
+                </tr>
+              </thead>
+              <tbody id="pitcherTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right: Pitcher Detail -->
+        <div class="lg:col-span-8 min-w-0 space-y-6">
+          <!-- Header Card -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="pdNameKo" class="text-lg font-extrabold text-slate-900">-</h2>
+                <span id="pdNameJa" class="text-sm text-slate-500 font-medium">-</span>
+                <span id="pdTeamBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-white">-</span>
+                <span id="pdRoleBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">-</span>
+                <span id="pdThrowsBadge" class="px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">-</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <div id="pdSummaryStats" class="text-xs sm:text-sm font-semibold text-slate-700 tabular-nums">-</div>
+                <a id="pdProfileLink" href="https://baseballdata.jp/" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline">투수 원문 ↗</a>
+              </div>
+            </div>
+
+            <!-- Pitch Types + 5x5 Course -->
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 mt-4">
+              <div class="xl:col-span-7 min-w-0 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-2"><h3 class="text-sm font-bold text-slate-800">구종별 투구 성적</h3><a id="pdPitchTypeLink" href="https://baseballdata.jp/" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">원문 ↗</a></div>
+                    <p class="text-[11px] text-slate-500">추정 투구수는 헛스윙률·루킹률의 최소 분모로 역산한 참고치입니다.</p>
+                  </div>
+                  <button id="exportPitchTypesCsvBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-300">구종별 CSV 추출</button>
+                </div>
+                <div class="table-scroll border border-slate-200 rounded-xl">
+                  <table class="w-full text-[10px] sm:text-xs text-left tabular-nums leading-tight whitespace-nowrap">
+                    <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                      <tr>
+                        <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-ptcol="type">구종</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="avgNum">피안타율</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="estPitches" title="헛스윙률·루킹률 기반 최소 분모 역산">추정 투구수</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="estShare">비중%</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="paEst" title="AB + BB">승부(AB+BB)</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="ab">AB</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="h">안타</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="out">아웃</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="hr">HR</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="bb">BB</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="so">삼진</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="whiffNum">헛스윙</th>
+                        <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ptcol="calledNum">루킹</th>
+                      </tr>
+                    </thead>
+                    <tbody id="pdPitchTypesBody" class="divide-y divide-slate-100"></tbody>
+                  </table>
+                </div>
+                <div class="relative h-52">
+                  <canvas id="pitcherWhiffChart"></canvas>
+                </div>
+              </div>
+
+              <!-- Pitcher 5x5 Course -->
+              <div class="xl:col-span-5 min-w-0 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2"><h3 class="text-sm font-bold text-slate-800">5×5 코스별 피안타 성적</h3><a id="pdCourseLink" href="https://baseballdata.jp/" target="_blank" rel="noopener noreferrer" class="text-[11px] font-semibold text-emerald-700 hover:underline">원문 ↗</a></div>
+                  <div class="flex gap-1.5">
+                    <select id="pdCourseSplit" class="text-xs font-semibold border border-slate-300 rounded-md px-2 py-1 bg-white">
+                      <option value="0">전체 타자</option>
+                      <option value="1">대 좌타자</option>
+                      <option value="2">대 우타자</option>
+                    </select>
+                    <select id="pdCourseMetric" class="text-xs font-semibold border border-slate-300 rounded-md px-2 py-1 bg-white">
+                      <option value="avg">피안타율</option>
+                      <option value="h">안타</option>
+                      <option value="out">아웃</option>
+                      <option value="hr">홈런</option>
+                      <option value="so">삼진</option>
+                    </select>
+                  </div>
+                </div>
+                <div id="pdCourseGrid" class="course-grid"></div>
+                <p class="text-[11px] text-slate-500 text-center">각 셀: 피안타율 / 안타·아웃 / 홈런·삼진</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Count-by-Count Pitch Mix & Performance -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2"><h3 class="text-base font-bold text-slate-900">볼카운트별 구종 배합 및 피안타 성적</h3><a id="pdCountLink" href="https://baseballdata.jp/" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-emerald-700 hover:underline">원문 ↗</a></div>
+                <p class="text-xs text-slate-500">카운트별 구사 비율(%)과 해당 카운트에서의 타수·안타·아웃·홈런·피안타율</p>
+              </div>
+              <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input id="pdHideEmptyCounts" type="checkbox" checked class="rounded accent-emerald-600" />
+                기록 없는 카운트 숨기기
+              </label>
+            </div>
+            <div class="relative h-64">
+              <canvas id="pitcherCountChart"></canvas>
+            </div>
+            <div class="table-scroll border border-slate-200 rounded-xl">
+              <table class="w-full text-[10px] sm:text-xs text-left tabular-nums leading-tight whitespace-nowrap">
+                <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                  <tr>
+                    <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-ccol="count">카운트</th>
+                    <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ccol="ab">AB</th>
+                    <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ccol="h">안타</th>
+                    <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ccol="out">아웃</th>
+                    <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ccol="hr">HR</th>
+                    <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-ccol="avgNum">피안타율</th>
+                    <th class="px-2 py-1">구종 배합 (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="pdCountsBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 2026 SABER -->
+    <section id="tab-saber" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+        <div class="grid grid-cols-1 sm:grid-cols-6 gap-3 items-end">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">선수 구분</label>
+            <div class="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg">
+              <button id="saberModePitcherBtn" type="button" class="px-2.5 py-1.5 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-sm">투수</button>
+              <button id="saberModeBatterBtn" type="button" class="px-2.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900">타자</button>
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">구단</label>
+            <select id="saberTeamFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">전체 구단 (12)</option>
+            </select>
+          </div>
+          <div>
+            <label id="saberRoleLabel" class="block text-xs font-semibold text-slate-600 mb-1">보직</label>
+            <select id="saberRoleFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">선수 선택</label>
+            <select id="saberSelectFilter" class="w-full text-sm border border-slate-300 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">선수명 검색 (한국어 · 일본어)</label>
+            <div class="flex gap-2">
+              <input id="saberSearch" type="text" placeholder="선수명 검색..." class="flex-1 text-sm border border-slate-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button id="saberResetBtn" type="button" class="inline-flex items-center px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 whitespace-nowrap transition cursor-pointer">초기화</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 lg:h-0 lg:min-h-full min-w-0 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+          <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between shrink-0">
+            <h2 id="saberListTitle" class="text-sm font-bold text-slate-900">2026 세이버 투수 목록</h2>
+            <span class="text-xs text-slate-500">열 제목 클릭 시 정렬</span>
+          </div>
+          <div class="table-scroll overflow-y-auto flex-1 min-h-0 max-h-[480px] lg:max-h-none scrollbar-thin">
+            <table class="w-full text-[10px] sm:text-xs text-left tabular-nums leading-tight whitespace-nowrap">
+              <thead id="saberTableHead" class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 sticky top-0"></thead>
+              <tbody id="saberTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 min-w-0 space-y-6">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <h2 id="sbNameKo" class="text-lg font-extrabold text-slate-900">-</h2>
+                <span id="sbNameJa" class="text-sm text-slate-500 font-medium">-</span>
+                <span id="sbTeamBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-900 text-white">-</span>
+                <span id="sbRoleBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700">-</span>
+                <span id="sbHandBadge" class="px-2 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">-</span>
+              </div>
+              <div class="flex items-center gap-2.5 flex-wrap">
+                <span id="sbIpPaBadge" class="text-xs font-semibold text-slate-600 tabular-nums">-</span>
+                <a id="sbProfilerHomeLink" href="https://npbbasement.com/pitching" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-indigo-700 hover:underline">NPB BASEMENT ↗</a>
+                <button id="sbGlossaryToggleBtn" type="button" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 border border-indigo-200">용어 사전</button>
+              </div>
+            </div>
+            <div id="sbGlossaryPanel" class="hidden mt-3 rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="text-xs font-bold text-slate-800">2026 세이버 지표 용어 정리</h4>
+                <button id="sbGlossaryCloseBtn" type="button" class="text-xs text-slate-500 hover:text-slate-800 font-semibold">닫기 ✕</button>
+              </div>
+              <div id="sbGlossaryList" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]"></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <h3 class="text-sm sm:text-base font-bold text-slate-900">1. 베이직 스탯 (Basic Stats · 2026 NPB BASEMENT)</h3>
+              <span class="text-[11px] text-slate-500">수치 클릭 시 용어 설명 표시</span>
+            </div>
+            <div id="sbBasicGrid" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-8 gap-2"></div>
+            <p id="sbBasicEmpty" class="hidden text-xs text-slate-500 py-1">2026 세이버 Basic Stats 데이터가 없는 선수입니다.</p>
+            <div id="sbTermExplainBox" class="hidden rounded-xl bg-indigo-50/80 border border-indigo-200 p-3 text-xs text-slate-800">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span id="sbTermTitle" class="font-extrabold text-indigo-900 text-sm">-</span>
+                    <span id="sbTermValue" class="px-2 py-0.5 rounded bg-white border border-indigo-200 font-bold text-indigo-700 tabular-nums">-</span>
+                  </div>
+                  <p id="sbTermDesc" class="mt-1 leading-relaxed text-slate-700">-</p>
+                </div>
+                <button id="sbTermCloseBtn" type="button" class="text-slate-400 hover:text-slate-700 font-bold px-1.5 py-0.5 rounded" aria-label="닫기">✕</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+              <h3 id="sbDetailSectionTitle" class="text-sm sm:text-base font-bold text-slate-900">2. 세부 스탯 (구종별 Pitch Value · 2026)</h3>
+              <span class="text-[11px] text-slate-500">지표명(헤더) 클릭 시 용어 설명 표시</span>
+            </div>
+            <div id="sbDetailTableWrap" class="hidden table-scroll border border-slate-200 rounded-xl">
+              <table class="w-full text-[10px] sm:text-xs text-left tabular-nums leading-tight whitespace-nowrap">
+                <thead id="sbDetailTableHead" class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200"></thead>
+                <tbody id="sbDetailTableBody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+            <p id="sbDetailEmpty" class="text-xs text-slate-500 py-1">등록된 2026 구종별 Pitch Value 데이터가 없습니다.</p>
+            <div id="sbDetailExplainBox" class="hidden rounded-xl bg-indigo-50/80 border border-indigo-200 p-3 text-xs text-slate-800">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span id="sbDetailTermTitle" class="font-extrabold text-indigo-900 text-sm">-</span>
+                  </div>
+                  <p id="sbDetailTermDesc" class="mt-1 leading-relaxed text-slate-700">-</p>
+                </div>
+                <button id="sbDetailTermCloseBtn" type="button" class="text-slate-400 hover:text-slate-700 font-bold px-1.5 py-0.5 rounded" aria-label="닫기">✕</button>
+              </div>
+            </div>
+            <div id="sbHeatmapWrap" class="hidden pt-3 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <h4 id="sbHeatmapTitle" class="text-xs sm:text-sm font-bold text-slate-800">Profiler - Detail 히트맵 (상단: # Right / 하단: # Left)</h4>
+                <span class="text-[11px] text-slate-400">클릭 시 확대</span>
+              </div>
+              <div id="sbHeatmapLegend" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+              <div id="sbHeatmapGrid" class="hidden space-y-4"></div>
+              <div id="sbHeatmapSingleWrap" class="bg-slate-50 rounded-xl border border-slate-200 p-2 sm:p-3 flex justify-center">
+                <img id="sbHeatmapImg" src="" alt="Profiler Detail 히트맵" class="w-full max-w-2xl rounded-lg bg-white border border-slate-200 cursor-zoom-in" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: METHOD -->
+    <section id="tab-method" class="tab-panel hidden">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-8 max-w-4xl mx-auto space-y-6 text-sm leading-relaxed text-slate-700">
+        <div>
+          <h2 class="text-xl font-extrabold text-slate-900 mb-2">데이터 출처 및 분석 방법</h2>
+          <p>이 대시보드는 사용자가 수집한 NPB 2026 정규시즌 통합 데이터(타자 359명, 투수 379명)를 단일 웹앱 내부에 탑재해 오프라인에서도 즉시 탐색할 수 있도록 구성했습니다.</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <h3 class="font-bold text-slate-900 mb-1.5">1. 타구 방향 (Pull / Center / Oppo)</h3>
+            <p class="text-xs text-slate-600">Null Data Okiba f3 기준 야수 위치 기반 방향 집계입니다. 우타자는 좌측(L)을 Pull, 우측(R)을 Oppo로 계산하며 좌타자는 반대입니다. 양타(4명)는 좌·중·우 합산에는 포함하되 Pull/Oppo 비율 산출에서는 제외했습니다.</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <h3 class="font-bold text-slate-900 mb-1.5">2. FanGraphs 참고치와의 차이</h3>
+            <p class="text-xs text-slate-600">FanGraphs(DeltaGraphs 인용)는 타구 각도 기준으로 NPB 평균을 Pull 35.0% · Center 39.3% · Oppo 25.6%로 집계합니다. 반면 야수 위치 기반은 투수·포수·중견수 영역이 좁아 Center 비중이 상대적으로 낮게 나타납니다. 구단과 선수 간 상대 비교에 활용하세요.</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <h3 class="font-bold text-slate-900 mb-1.5">3. 5×5 코스별 성적</h3>
+            <p class="text-xs text-slate-600">포수 시점 기준 5행×5열 구역별 성적이며, 안쪽 굵은 테두리의 3×3 영역이 스트라이크 존입니다. 타자는 전체·대 좌투·대 우투, 투수는 전체·대 좌타·대 우타로 전환해 타율·안타·아웃·홈런·삼진을 확인할 수 있습니다.</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+            <h3 class="font-bold text-slate-900 mb-1.5">4. 투수 구종 및 볼카운트 데이터</h3>
+            <p class="text-xs text-slate-600">구종별 피안타율·헛스윙률(Whiff%)·루킹률(Called%)과 함께, 각 볼카운트에서 던진 구종 배합(%)과 피안타 성적(AB, 안타, 아웃, 홈런, 피안타율)을 제공합니다.</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 md:col-span-2">
+            <h3 class="font-bold text-slate-900 mb-1.5">5. 2026 세이버 (NPB BASEMENT 통합 데이터)</h3>
+            <p class="text-xs text-slate-600">2026 세이버 탭은 NPB BASEMENT(npbbasement.com)에서 제공하는 2026시즌 1군 투수(WAR PIT, FIP, xFIP, tRA, SIERA, K-BB%, DER 등), 타자(WAR BAT, wRAA, wRC+, wOBA, ISO, BABIP 등), 그리고 투수 구종별 Pitch Value(Grade, 구속, xPV, xPV/100, CSW%, SwStr%, Whiff%, xwOBAcon 등) 데이터를 통합해 제공합니다.</p>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-2">
+          <h3 class="font-bold text-slate-900">데이터 출처</h3>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+            <li><a href="https://nf3.sakura.ne.jp/" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline">Null Data Okiba (f3) ↗</a> — 2026 NPB 타자 성적 및 타구 방향(좌·중·우) 데이터</li>
+            <li><a href="https://baseballdata.jp/" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline">baseballdata.jp ↗</a> — 2026 투수 구종별·볼카운트별 성적, 보직 분류 및 타자·투수 5×5 코스별 성적</li>
+            <li><a href="https://baseball.yahoo.co.jp/npb/" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline">Yahoo! 스포츠나비 ↗</a> &amp; <a href="https://npb.jp/" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline">NPB 공식 사이트 ↗</a> — 2026 선수 공식 포지션(내야·외야·포수) 정보</li>
+            <li><a href="https://npbbasement.com/" target="_blank" rel="noopener noreferrer" class="font-semibold text-indigo-700 hover:underline">NPB BASEMENT ↗</a> — 2026 투수·타자 세이버메트릭스(WAR, FIP, xFIP, tRA, SIERA, wRC+, wOBA 등) 및 구종별 Pitch Value(xPV, CSW%, SwStr%, Whiff%, xwOBAcon 등) 데이터</li>
+            <li><a href="https://www.fangraphs.com/" target="_blank" rel="noopener noreferrer" class="font-semibold text-emerald-700 hover:underline">FanGraphs ↗</a> — NPB 평균 타구 방향 참고 기준선</li>
+          </ul>
+        </div>
+
+        <div class="rounded-xl bg-amber-50/70 border border-amber-200/80 p-4 text-xs text-slate-700 space-y-1">
+          <div class="font-bold text-slate-900">제작 및 이용 안내 (비영리 목적)</div>
+          <p>제작자: <span class="font-bold text-slate-900">jinjinzara</span> · 문의: <a href="mailto:lwantgiant@gmail.com" class="font-semibold text-emerald-700 hover:underline">lwantgiant@gmail.com</a></p>
+          <p>본 대시보드는 <span class="font-semibold">비영리·개인 야구 데이터 분석 및 연구 목적</span>으로 제작되었으며, 상업적 용도로 사용되지 않습니다. 수록된 모든 통계·이미지·지표의 원천 저작권은 각 출처 및 원제작자에게 있습니다.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="max-w-6xl mx-auto px-5 sm:px-8 lg:px-10 pb-8 pt-2 text-center text-[11px] text-slate-500">
+    제작: <span class="font-semibold text-slate-700">jinjinzara</span> · 문의: <a href="mailto:lwantgiant@gmail.com" class="font-semibold text-slate-700 hover:underline">lwantgiant@gmail.com</a> · 본 대시보드는 비상업적·개인 분석 목적으로 제작되었습니다. (출처: f3 · baseballdata.jp · Yahoo! 스포츠나비 · NPB · NPB BASEMENT)
+  </footer>
+
+  <!-- Image Lightbox Modal -->
+  <div id="imgLightboxModal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div class="relative max-w-5xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-2.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <span id="imgLightboxTitle" class="text-sm font-bold text-slate-900">카드 확대 보기</span>
+        <div class="flex items-center gap-3">
+          <button id="imgLightboxCloseBtn" type="button" class="px-2 py-1 rounded-md text-xs font-bold bg-slate-200 text-slate-700 hover:bg-slate-300">닫기 ✕</button>
+        </div>
+      </div>
+      <div class="p-3 bg-slate-100 max-h-[82vh] overflow-auto flex justify-center">
+        <img id="imgLightboxImg" alt="확대 카드" class="max-w-full h-auto rounded-lg shadow" />
+      </div>
+    </div>
+  </div>
+
+  <div id="hmZoomModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 cursor-zoom-out">
+    <img id="hmZoomImg" src="" alt="Profiler Detail 확대" class="max-w-full max-h-[90vh] rounded-xl bg-white shadow-2xl" />
+  </div>
+  <script>
+    let NPB_DATA = { batters: [], pitchers: [] };
+    let batters = [];
+    let pitchers = [];
+    let teams = [];
+    let leagueAvg = {};
+
+    // --- Chart.js Plugin: Show % inside bar segments ---
+    const barPercentLabelPlugin = {
+      id: 'barPercentLabel',
+      afterDatasetsDraw(chart) {
+        if (chart.config.type !== 'bar') return;
+        const { ctx } = chart;
+        const isHoriz = chart.options && chart.options.indexAxis === 'y';
+        ctx.save();
+        ctx.font = 'bold 10px Inter, "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        chart.data.datasets.forEach((ds, dsIdx) => {
+          if (!chart.isDatasetVisible(dsIdx)) return;
+          const meta = chart.getDatasetMeta(dsIdx);
+          const bg = Array.isArray(ds.backgroundColor) ? ds.backgroundColor[0] : ds.backgroundColor;
+          const isAmber = bg === '#f59e0b';
+          meta.data.forEach((bar, idx) => {
+            const val = Number(ds.data[idx]);
+            if (!Number.isFinite(val) || val <= 0) return;
+            const w = isHoriz ? Math.abs(bar.x - bar.base) : bar.width;
+            const h = isHoriz ? bar.height : Math.abs(bar.base - bar.y);
+            if (isHoriz && w < 30) return;
+            if (!isHoriz && (h < 15 || w < 22)) return;
+
+            const cx = isHoriz ? (bar.base + bar.x) / 2 : bar.x;
+            const cy = isHoriz ? bar.y : (bar.base + bar.y) / 2;
+            const label = val.toFixed(1) + '%';
+            ctx.fillStyle = isAmber ? '#0f172a' : '#ffffff';
+            ctx.fillText(label, cx, cy);
+          });
+        });
+        ctx.restore();
+      }
+    };
+    if (typeof Chart !== 'undefined') {
+      Chart.register(barPercentLabelPlugin);
+    }
+
+    // --- Helpers ---
+    const pct = (num, den) => (den > 0 ? (num / den) * 100 : 0);
+    const fmtPct = (v) => v.toFixed(1) + '%';
+    const fmtAvg = (v) => {
+      if (v === null || v === undefined || v === '') return '-';
+      return String(v);
+    };
+    const parseStatNum = (s) => {
+      const n = parseFloat(s);
+      return Number.isFinite(n) ? n : 0;
+    };
+    const batsLabel = (b) => (b === '右' ? '우타' : b === '左' ? '좌타' : b === '両' ? '양타' : b || '-');
+    function estimatePitchesFromRates(ab, bb, whiffStr, calledStr) {
+      const w = parseStatNum(whiffStr);
+      const c = parseStatNum(calledStr);
+      if (w === 0 && c === 0) return null;
+      const minN = Math.max(1, (ab || 0) + (bb || 0));
+      for (let n = minN; n <= 3500; n++) {
+        const kw = Math.round((w * n) / 100);
+        const kc = Math.round((c * n) / 100);
+        if (Math.round((kw * 10000) / n) === Math.round(w * 100) &&
+            Math.round((kc * 10000) / n) === Math.round(c * 100)) {
+          return n;
+        }
+      }
+      return null;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- Precompute Batters & Teams ---
+    function hydrateData(data) {
+      NPB_DATA = data || { batters: [], pitchers: [] };
+      batters = (NPB_DATA.batters || []).map((b, idx) => {
+      const l = b.l || 0, c = b.c || 0, r = b.r || 0;
+      const dirTotal = l + c + r;
+      let pull = 0, oppo = 0, isSwitch = b.bats === '両';
+      if (b.bats === '右') { pull = l; oppo = r; }
+      else if (b.bats === '左') { pull = r; oppo = l; }
+      const batsKo = b.bats === '左' ? '좌타' : (b.bats === '両' ? '양타' : (b.bats === '右' ? '우타' : '-'));
+      return {
+        ...b,
+        _idx: idx,
+        batsKo,
+        avgNum: parseStatNum(b.avg),
+        opsNum: parseStatNum(b.ops),
+        dirTotal,
+        lPct: pct(l, dirTotal),
+        cPct: pct(c, dirTotal),
+        rPct: pct(r, dirTotal),
+        pull,
+        oppo,
+        pullPct: !isSwitch && dirTotal > 0 ? pct(pull, dirTotal) : null,
+        centerPct: !isSwitch && dirTotal > 0 ? pct(c, dirTotal) : null,
+        oppoPct: !isSwitch && dirTotal > 0 ? pct(oppo, dirTotal) : null,
+        war26: b.saber26 && b.saber26.war != null ? b.saber26.war : null,
+        wrc26: b.saber26 && b.saber26.wrc_plus != null ? b.saber26.wrc_plus : null,
+        woba26: b.saber26 && b.saber26.woba != null ? b.saber26.woba : null,
+      };
+    });
+
+      pitchers = (NPB_DATA.pitchers || []).map((p, idx) => {
+      const validTypes = (p.pitch_types || []).filter(pt => pt.type && pt.type !== '-1' && (pt.ab > 0 || parseStatNum(pt.called) > 0 || parseStatNum(pt.whiff) > 0));
+      const totalAb = validTypes.reduce((s, pt) => s + (pt.ab || 0), 0);
+      const totalH = validTypes.reduce((s, pt) => s + (pt.h || 0), 0);
+      const totalHr = validTypes.reduce((s, pt) => s + (pt.hr || 0), 0);
+      const totalSo = validTypes.reduce((s, pt) => s + (pt.so || 0), 0);
+      const avgNum = totalAb > 0 ? totalH / totalAb : 0;
+      const throwsCode = p.throws || 'R';
+      const throwsKo = throwsCode === 'L' ? '좌투' : '우투';
+      return {
+        ...p,
+        _idx: idx,
+        throws: throwsCode,
+        throwsKo,
+        validTypes,
+        totalAb,
+        totalH,
+        totalHr,
+        totalSo,
+        avgNum,
+        avgStr: totalAb > 0 ? (avgNum.toFixed(3).replace(/^0/, '')) : '.000',
+        war26: p.saber26 && p.saber26.war != null ? p.saber26.war : null,
+        tra26: p.saber26 && p.saber26.tra != null ? p.saber26.tra : null,
+        fip26: p.saber26 && p.saber26.fip != null ? p.saber26.fip : null,
+        siera26: p.saber26 && p.saber26.siera != null ? p.saber26.siera : null
+      };
+    });
+
+    const teamMap = new Map();
+    batters.forEach(b => {
+      if (!teamMap.has(b.ko_team)) {
+        teamMap.set(b.ko_team, {
+          ko_team: b.ko_team, leg: b.leg, count: 0, pa: 0, ab: 0, h: 0, hr: 0, so: 0,
+          opsSum: 0, opsPa: 0,
+          l: 0, c: 0, r: 0, pull: 0, center: 0, oppo: 0, pullDen: 0,
+          det: { l_h: 0, l_hr: 0, l_out: 0, c_h: 0, c_hr: 0, c_out: 0, r_h: 0, r_hr: 0, r_out: 0 }
+        });
+      }
+      const t = teamMap.get(b.ko_team);
+      t.count += 1;
+      t.pa += b.pa || 0;
+      t.ab += b.ab || 0;
+      t.h += b.h || 0;
+      t.hr += b.hr || 0;
+      t.so += b.so || 0;
+      if (b.pa > 0 && b.opsNum > 0) {
+        t.opsSum += b.opsNum * b.pa;
+        t.opsPa += b.pa;
+      }
+      t.l += b.l || 0;
+      t.c += b.c || 0;
+      t.r += b.r || 0;
+      if (b.bats !== '両' && b.dirTotal > 0) {
+        t.pull += b.pull;
+        t.center += b.c || 0;
+        t.oppo += b.oppo;
+        t.pullDen += b.dirTotal;
+      }
+      if (b.dir_detail) {
+        for (const k of Object.keys(t.det)) {
+          t.det[k] += b.dir_detail[k] || 0;
+        }
+      }
+    });
+
+      teams = Array.from(teamMap.values()).map(t => {
+      const dirTot = t.l + t.c + t.r;
+      const avg = t.ab > 0 ? t.h / t.ab : 0;
+      const ops = t.opsPa > 0 ? t.opsSum / t.opsPa : 0;
+      const detH = t.det.l_h + t.det.c_h + t.det.r_h;
+      const detHr = t.det.l_hr + t.det.c_hr + t.det.r_hr;
+      const detOut = t.det.l_out + t.det.c_out + t.det.r_out;
+      return {
+        ...t,
+        avg,
+        ops,
+        pullPct: pct(t.pull, t.pullDen),
+        centerPct: pct(t.center, t.pullDen),
+        oppoPct: pct(t.oppo, t.pullDen),
+        lPct: pct(t.l, dirTot),
+        cPct: pct(t.c, dirTot),
+        rPct: pct(t.r, dirTot),
+        hitL: pct(t.det.l_h, detH), hitC: pct(t.det.c_h, detH), hitR: pct(t.det.r_h, detH),
+        hrL: pct(t.det.l_hr, detHr), hrC: pct(t.det.c_hr, detHr), hrR: pct(t.det.r_hr, detHr),
+        outL: pct(t.det.l_out, detOut), outC: pct(t.det.c_out, detOut), outR: pct(t.det.r_out, detOut),
+      };
+    });
+
+    const leagueAgg = teams.reduce((acc, t) => {
+      acc.pull += t.pull; acc.center += t.center; acc.oppo += t.oppo; acc.pullDen += t.pullDen;
+      acc.l += t.l; acc.c += t.c; acc.r += t.r;
+      for (const k of Object.keys(acc.det)) acc.det[k] += t.det[k];
+      return acc;
+    }, { pull: 0, center: 0, oppo: 0, pullDen: 0, l: 0, c: 0, r: 0, det: { l_h: 0, l_hr: 0, l_out: 0, c_h: 0, c_hr: 0, c_out: 0, r_h: 0, r_hr: 0, r_out: 0 } });
+
+      leagueAvg = {
+      pullPct: pct(leagueAgg.pull, leagueAgg.pullDen),
+      centerPct: pct(leagueAgg.center, leagueAgg.pullDen),
+      oppoPct: pct(leagueAgg.oppo, leagueAgg.pullDen),
+      hitL: pct(leagueAgg.det.l_h, leagueAgg.det.l_h + leagueAgg.det.c_h + leagueAgg.det.r_h),
+      hitC: pct(leagueAgg.det.c_h, leagueAgg.det.l_h + leagueAgg.det.c_h + leagueAgg.det.r_h),
+      hitR: pct(leagueAgg.det.r_h, leagueAgg.det.l_h + leagueAgg.det.c_h + leagueAgg.det.r_h),
+      hrL: pct(leagueAgg.det.l_hr, leagueAgg.det.l_hr + leagueAgg.det.c_hr + leagueAgg.det.r_hr),
+      hrC: pct(leagueAgg.det.c_hr, leagueAgg.det.l_hr + leagueAgg.det.c_hr + leagueAgg.det.r_hr),
+      hrR: pct(leagueAgg.det.r_hr, leagueAgg.det.l_hr + leagueAgg.det.c_hr + leagueAgg.det.r_hr),
+      outL: pct(leagueAgg.det.l_out, leagueAgg.det.l_out + leagueAgg.det.c_out + leagueAgg.det.r_out),
+      outC: pct(leagueAgg.det.c_out, leagueAgg.det.l_out + leagueAgg.det.c_out + leagueAgg.det.r_out),
+      outR: pct(leagueAgg.det.r_out, leagueAgg.det.l_out + leagueAgg.det.c_out + leagueAgg.det.r_out),
+    };
+
+    }
+
+    // --- State ---
+    const state = {
+      activeTab: 'teams',
+      saberMode: 'pitcher',
+      saberTeam: 'ALL',
+      saberRole: 'ALL',
+      saberQuery: '',
+      saberSort: { col: 'war26', dir: -1 },
+      selectedSaberPitcherIdx: null,
+      selectedSaberBatterIdx: null,
+      teamSort: 'pull',
+      teamTableSort: { col: 'pullPct', dir: -1 },
+      selectedTeam: teams[0]?.ko_team || '한신',
+      batterTeam: 'ALL',
+      batterPos: 'ALL',
+      batterBats: 'ALL',
+      batterMinPa: 0,
+      batterQuery: '',
+      batterSort: { col: 'pa', dir: -1 },
+      selectedBatterIdx: null,
+      bdSplit: 0,
+      bdMetric: 'avg',
+      pitcherTeam: 'ALL',
+      pitcherRole: 'ALL',
+      pitcherQuery: '',
+      selectedPitcherIdx: null,
+      pitcherSort: { col: 'totalAb', dir: -1 },
+      pitchTypeSort: { col: 'paEst', dir: -1 },
+      countSort: { col: 'count', dir: 1 },
+      pdSplit: 0,
+      pdMetric: 'avg',
+      pdHideEmptyCounts: true,
+    };
+
+    // Chart instances
+    let teamDirChart = null;
+    let teamSplitChart = null;
+    let batterScatterChart = null;
+    let pitcherWhiffChart = null;
+    let pitcherCountChart = null;
+
+    // --- Field SVG Renderer ---
+    function renderFieldSvg(lPct, cPct, rPct, label) {
+      return `
+        <svg viewBox="0 0 260 190" class="w-full max-w-[260px] h-auto select-none">
+          <path d="M 130 170 L 20 70 A 148 148 0 0 1 88 26 Z" fill="#10b981" fill-opacity="0.18" stroke="#059669" stroke-width="1.5"/>
+          <path d="M 130 170 L 88 26 A 148 148 0 0 1 172 26 Z" fill="#3b82f6" fill-opacity="0.18" stroke="#2563eb" stroke-width="1.5"/>
+          <path d="M 130 170 L 172 26 A 148 148 0 0 1 240 70 Z" fill="#f59e0b" fill-opacity="0.18" stroke="#d97706" stroke-width="1.5"/>
+          <polygon points="130,170 98,138 130,106 162,138" fill="#fef3c7" fill-opacity="0.6" stroke="#b45309" stroke-width="1.2"/>
+          <circle cx="130" cy="170" r="4" fill="#0f172a"/>
+          <text x="64" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">좌 ${lPct.toFixed(1)}%</text>
+          <text x="130" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">중 ${cPct.toFixed(1)}%</text>
+          <text x="196" y="88" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">우 ${rPct.toFixed(1)}%</text>
+          <text x="130" y="185" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">${escapeHtml(label)}</text>
+        </svg>
+      `;
+    }
+
+    // --- 5x5 Course Grid Renderer ---
+    function renderCourseGrid(containerEl, courseData, splitIdx, metric) {
+      if (!courseData || !courseData[splitIdx]) {
+        containerEl.innerHTML = '<div class="col-span-5 py-8 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">해당 선수의 코스 데이터가 없습니다.</div>';
+        return;
+      }
+      const grid = courseData[splitIdx];
+      let html = '';
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 5; c++) {
+          const cell = (grid[r] && grid[r][c]) ? grid[r][c] : null;
+          let szClass = '';
+          if (r >= 1 && r <= 3 && c >= 1 && c <= 3) {
+            if (r === 1) szClass += ' sz-top';
+            if (r === 3) szClass += ' sz-bottom';
+            if (c === 1) szClass += ' sz-left';
+            if (c === 3) szClass += ' sz-right';
+          }
+          if (!cell || cell.ab === 0) {
+            html += `<div class="course-cell bg-slate-50 text-slate-300${szClass}"><span class="text-[11px] font-semibold">-</span></div>`;
+            continue;
+          }
+          const avgVal = parseStatNum(cell.avg);
+          let bg = 'background-color: #f8fafc; color: #0f172a;';
+          if (metric === 'avg') {
+            if (avgVal >= 0.35) bg = 'background-color: #fecaca; color: #7f1d1d;';
+            else if (avgVal >= 0.28) bg = 'background-color: #fee2e2; color: #991b1b;';
+            else if (avgVal >= 0.22) bg = 'background-color: #fef9c3; color: #713f12;';
+            else if (avgVal > 0) bg = 'background-color: #dbeafe; color: #1e3a8a;';
+            else bg = 'background-color: #eff6ff; color: #1e40af;';
+          } else {
+            const val = cell[metric] || 0;
+            const threshold = metric === 'hr' ? 1 : metric === 'so' ? 3 : metric === 'h' ? 4 : 6;
+            if (val >= threshold * 2) bg = 'background-color: #fca5a5; color: #7f1d1d;';
+            else if (val >= threshold) bg = 'background-color: #fed7aa; color: #7c2d12;';
+            else if (val > 0) bg = 'background-color: #fef08a; color: #713f12;';
+            else bg = 'background-color: #f8fafc; color: #475569;';
+          }
+          html += `
+            <div class="course-cell tabular-nums${szClass}" style="${bg}" title="AB ${cell.ab} | 안타 ${cell.h} | 아웃 ${cell.out} | 홈런 ${cell.hr} | 삼진 ${cell.so}">
+              <div class="text-xs font-extrabold leading-tight">${escapeHtml(cell.avg)}</div>
+              <div class="text-[10px] font-semibold leading-tight mt-0.5">안${cell.h} · 아${cell.out}</div>
+              <div class="text-[10px] opacity-85 leading-tight">홈${cell.hr} · 삼${cell.so}</div>
+            </div>
+          `;
+        }
+      }
+      containerEl.innerHTML = html;
+    }
+
+    // --- Tab Switching ---
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const active = b.dataset.tab === state.activeTab;
+          b.className = active
+            ? 'tab-btn whitespace-nowrap shrink-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors bg-emerald-500 text-slate-950'
+            : 'tab-btn whitespace-nowrap shrink-0 px-3 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-colors text-slate-300 hover:text-white hover:bg-slate-700/60';
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== 'tab-' + state.activeTab);
+        });
+        if (state.activeTab === 'teams') renderTeamsTab();
+        if (state.activeTab === 'batters') renderBattersTab();
+        if (state.activeTab === 'pitchers') renderPitchersTab();
+        if (state.activeTab === 'saber') renderSaberTab();
+      });
+    });
+
+    // --- TEAMS TAB ---
+    function renderTeamsTab() {
+      // KPIs
+      document.getElementById('teamKpiRow').innerHTML = `
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">분석 대상</div>
+          <div class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">12개 구단</div>
+          <div class="text-xs text-slate-500 mt-0.5">타자 ${batters.length}명 · 투수 ${pitchers.length}명</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">NPB 평균 당겨치기%</div>
+          <div class="text-xl sm:text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">${fmtPct(leagueAvg.pullPct)}</div>
+          <div class="text-xs text-slate-500 mt-0.5">FanGraphs 참고: 35.0%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">NPB 평균 중앙%</div>
+          <div class="text-xl sm:text-2xl font-extrabold text-blue-600 mt-1 tabular-nums">${fmtPct(leagueAvg.centerPct)}</div>
+          <div class="text-xs text-slate-500 mt-0.5">FanGraphs 참고: 39.3%</div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="text-xs font-semibold text-slate-500">NPB 평균 밀어치기%</div>
+          <div class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1 tabular-nums">${fmtPct(leagueAvg.oppoPct)}</div>
+          <div class="text-xs text-slate-500 mt-0.5">FanGraphs 참고: 25.6%</div>
+        </div>
+      `;
+
+      // Team Field Select
+      const sel = document.getElementById('teamFieldSelect');
+      if (sel.options.length === 0) {
+        teams.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.ko_team;
+          opt.textContent = `${t.ko_team} (${t.leg})`;
+          sel.appendChild(opt);
+        });
+      }
+      sel.value = state.selectedTeam;
+
+      // Sort teams for chart
+      const sorted = [...teams].sort((a, b) => {
+        if (state.teamSort === 'pull') return b.pullPct - a.pullPct;
+        if (state.teamSort === 'center') return b.centerPct - a.centerPct;
+        if (state.teamSort === 'oppo') return b.oppoPct - a.oppoPct;
+        return a.ko_team.localeCompare(b.ko_team, 'ko');
+      });
+
+      const labels = [...sorted.map(t => `${t.ko_team} (${t.leg})`), 'NPB 평균'];
+      const pullData = [...sorted.map(t => Number(t.pullPct.toFixed(1))), Number(leagueAvg.pullPct.toFixed(1))];
+      const centerData = [...sorted.map(t => Number(t.centerPct.toFixed(1))), Number(leagueAvg.centerPct.toFixed(1))];
+      const oppoData = [...sorted.map(t => Number(t.oppoPct.toFixed(1))), Number(leagueAvg.oppoPct.toFixed(1))];
+
+      const dirCanvas = document.getElementById('teamDirectionChart');
+      if (typeof Chart !== 'undefined' && dirCanvas) {
+        if (teamDirChart) teamDirChart.destroy();
+        teamDirChart = new Chart(dirCanvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: '당겨치기%', data: pullData, backgroundColor: '#10b981' },
+            { label: '중앙%', data: centerData, backgroundColor: '#3b82f6' },
+            { label: '밀어치기%', data: oppoData, backgroundColor: '#f59e0b' }
+          ]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, els) => {
+            if (els.length > 0 && els[0].index < sorted.length) {
+              state.selectedTeam = sorted[els[0].index].ko_team;
+              renderTeamFieldSection();
+            }
+          },
+          scales: {
+            x: { stacked: true, max: 100, ticks: { callback: v => v + '%' } },
+            y: { stacked: true, ticks: { autoSkip: false, padding: 8, font: { size: 11 } } }
+          },
+          plugins: {
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } }
+          }
+        }
+      });
+      } else if (dirCanvas && dirCanvas.parentElement) {
+        dirCanvas.parentElement.innerHTML = `<div class="space-y-2 overflow-y-auto h-full pr-1">` + labels.map((lbl, i) => {
+          const p = pullData[i], c = centerData[i], o = oppoData[i];
+          return `<div class="text-xs">
+            <div class="flex justify-between font-semibold text-slate-700 mb-0.5"><span>${escapeHtml(lbl)}</span><span class="tabular-nums">${p}% / ${c}% / ${o}%</span></div>
+            <div class="w-full h-4 rounded overflow-hidden flex bg-slate-100">
+              <div style="width:${p}%;background:#10b981"></div>
+              <div style="width:${c}%;background:#3b82f6"></div>
+              <div style="width:${o}%;background:#f59e0b"></div>
+            </div>
+          </div>`;
+        }).join('') + `</div>`;
+      }
+
+      renderTeamFieldSection();
+      renderTeamTable();
+    }
+
+    function renderTeamFieldSection() {
+      const t = teams.find(x => x.ko_team === state.selectedTeam) || teams[0];
+      document.getElementById('teamFieldSelect').value = t.ko_team;
+      document.getElementById('teamFieldSvgWrap').innerHTML = renderFieldSvg(t.lPct, t.cPct, t.rPct, `${t.ko_team} 전체 타구`);
+
+      const splitCanvas = document.getElementById('teamDetailSplitChart');
+      if (typeof Chart !== 'undefined' && splitCanvas) {
+        if (teamSplitChart) teamSplitChart.destroy();
+        teamSplitChart = new Chart(splitCanvas, {
+        type: 'bar',
+        data: {
+          labels: ['안타 (좌/중/우)', '홈런 (좌/중/우)', '아웃 (좌/중/우)'],
+          datasets: [
+            { label: `${t.ko_team} 좌`, data: [t.hitL, t.hrL, t.outL], backgroundColor: '#10b981' },
+            { label: `${t.ko_team} 중`, data: [t.hitC, t.hrC, t.outC], backgroundColor: '#3b82f6' },
+            { label: `${t.ko_team} 우`, data: [t.hitR, t.hrR, t.outR], backgroundColor: '#f59e0b' },
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, max: 100, ticks: { callback: v => v + '%' } }
+          },
+          plugins: {
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${Number(ctx.raw).toFixed(1)}%` } }
+          }
+        }
+      });
+      }
+    }
+
+    function renderTeamTable() {
+      const { col, dir } = state.teamTableSort;
+      const rows = [...teams].sort((a, b) => {
+        if (typeof a[col] === 'string') return a[col].localeCompare(b[col], 'ko') * dir;
+        return (a[col] - b[col]) * dir;
+      });
+      document.getElementById('teamTableBody').innerHTML = rows.map(t => `
+        <tr class="hover:bg-slate-50 cursor-pointer ${t.ko_team === state.selectedTeam ? 'bg-emerald-50/60' : ''}" data-team="${escapeHtml(t.ko_team)}">
+          <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">${escapeHtml(t.ko_team)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5"><span class="px-1.5 py-0 rounded text-[11px] font-semibold ${t.leg === '센' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">${escapeHtml(t.leg)}</span></td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${t.count}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${t.pa.toLocaleString()}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${t.avg.toFixed(3).replace(/^0/, '')}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${t.ops.toFixed(3).replace(/^0/, '')}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold text-emerald-700">${fmtPct(t.pullPct)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold text-blue-700">${fmtPct(t.centerPct)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold text-amber-700">${fmtPct(t.oppoPct)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right text-slate-600">${t.lPct.toFixed(0)}/${t.cPct.toFixed(0)}/${t.rPct.toFixed(0)}</td>
+        </tr>
+      `).join('');
+
+      document.querySelectorAll('#teamTableBody tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          state.selectedTeam = tr.dataset.team;
+          renderTeamFieldSection();
+          renderTeamTable();
+        });
+      });
+    }
+
+    document.querySelectorAll('.team-sort-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.teamSort = btn.dataset.sort;
+        document.querySelectorAll('.team-sort-btn').forEach(b => {
+          const active = b.dataset.sort === state.teamSort;
+          b.className = active
+            ? 'team-sort-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-900 text-white'
+            : 'team-sort-btn px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+        });
+        renderTeamsTab();
+      });
+    });
+
+    document.getElementById('teamFieldSelect').addEventListener('change', (e) => {
+      state.selectedTeam = e.target.value;
+      renderTeamFieldSection();
+      renderTeamTable();
+    });
+
+    document.querySelectorAll('#teamTable th[data-tcol]').forEach(th => {
+      th.addEventListener('click', () => {
+        const c = th.dataset.tcol;
+        if (state.teamTableSort.col === c) state.teamTableSort.dir *= -1;
+        else { state.teamTableSort.col = c; state.teamTableSort.dir = -1; }
+        renderTeamTable();
+      });
+    });
+
+    // --- BATTERS TAB ---
+    function initBatterFilters() {
+      const sel = document.getElementById('batterTeamFilter');
+      if (sel.options.length === 1) {
+        teams.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.ko_team;
+          opt.textContent = `${t.ko_team} (${t.leg})`;
+          sel.appendChild(opt);
+        });
+      }
+    }
+
+    function getFilteredBatters() {
+      const q = state.batterQuery.trim().toLowerCase();
+      return batters.filter(b => {
+        if (state.batterTeam !== 'ALL' && b.ko_team !== state.batterTeam) return false;
+        if (state.batterPos !== 'ALL' && (b.pos || '') !== state.batterPos) return false;
+        if (state.batterBats !== 'ALL' && b.bats !== state.batterBats) return false;
+        if ((b.pa || 0) < state.batterMinPa) return false;
+        if (q) {
+          const hit = (b.name_ko || '').toLowerCase().includes(q) || (b.name_ja || '').toLowerCase().includes(q);
+          if (!hit) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderBattersTab() {
+      initBatterFilters();
+      const filtered = getFilteredBatters();
+      document.getElementById('batterTableCount').textContent = `${filtered.length}명`;
+
+      if (state.selectedBatterIdx !== null && !filtered.some(b => b._idx === state.selectedBatterIdx)) {
+        state.selectedBatterIdx = null;
+      }
+
+      const bSel = document.getElementById('batterSelectFilter');
+      if (filtered.length === 0) {
+        bSel.innerHTML = '<option value="">조건에 맞는 선수 없음</option>';
+      } else {
+        bSel.innerHTML = `<option value="" ${state.selectedBatterIdx === null ? 'selected' : ''}>선수를 선택하세요</option>` + [...filtered]
+          .sort((a, b) => (b.pa || 0) - (a.pa || 0))
+          .map(b => `<option value="${b._idx}" ${b._idx === state.selectedBatterIdx ? 'selected' : ''}>${escapeHtml(b.name_ko)} (${escapeHtml(b.ko_team)} · ${escapeHtml(b.pos || '-')} · ${b.pa}PA)</option>`)
+          .join('');
+      }
+
+      // Scatter Plot (Pull vs Oppo, exclude switch, colored by handedness)
+      const toScatterPt = (b) => ({
+        x: Number(b.pullPct.toFixed(1)),
+        y: Number(b.oppoPct.toFixed(1)),
+        _idx: b._idx,
+        label: `${b.name_ko} (${b.ko_team} · ${batsLabel(b.bats)})`,
+        pa: b.pa
+      });
+      const rightPts = filtered.filter(b => b.pullPct !== null && b.bats === '右').map(toScatterPt);
+      const leftPts = filtered.filter(b => b.pullPct !== null && b.bats === '左').map(toScatterPt);
+
+      if (typeof Chart !== 'undefined') {
+      if (batterScatterChart) batterScatterChart.destroy();
+      batterScatterChart = new Chart(document.getElementById('batterScatterChart'), {
+        type: 'scatter',
+        data: {
+          datasets: [
+            {
+              label: '우타자',
+              data: rightPts,
+              backgroundColor: rightPts.map(p => p._idx === state.selectedBatterIdx ? '#ef4444' : 'rgba(59, 130, 246, 0.72)'),
+              borderColor: rightPts.map(p => p._idx === state.selectedBatterIdx ? '#991b1b' : 'rgba(37, 99, 235, 0.9)'),
+              borderWidth: rightPts.map(p => p._idx === state.selectedBatterIdx ? 2 : 1),
+              pointRadius: rightPts.map(p => p._idx === state.selectedBatterIdx ? 7.5 : 4.5),
+              pointHoverRadius: 7
+            },
+            {
+              label: '좌타자',
+              data: leftPts,
+              backgroundColor: leftPts.map(p => p._idx === state.selectedBatterIdx ? '#ef4444' : 'rgba(16, 185, 129, 0.72)'),
+              borderColor: leftPts.map(p => p._idx === state.selectedBatterIdx ? '#991b1b' : 'rgba(5, 150, 105, 0.9)'),
+              borderWidth: leftPts.map(p => p._idx === state.selectedBatterIdx ? 2 : 1),
+              pointRadius: leftPts.map(p => p._idx === state.selectedBatterIdx ? 7.5 : 4.5),
+              pointHoverRadius: 7
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          onClick: (_, els) => {
+            if (els.length > 0) {
+              const dsIdx = els[0].datasetIndex;
+              const pt = dsIdx === 0 ? rightPts[els[0].index] : leftPts[els[0].index];
+              if (pt) {
+                state.selectedBatterIdx = pt._idx;
+                renderBattersTab();
+              }
+            }
+          },
+          scales: {
+            x: { title: { display: true, text: '당겨치기 %' } },
+            y: { title: { display: true, text: '밀어치기 %' } }
+          },
+          plugins: {
+            legend: { display: true, position: 'top' },
+            tooltip: {
+              callbacks: {
+                label: ctx => `${ctx.raw.label} · PA ${ctx.raw.pa} | 당겨치기 ${ctx.raw.x}% / 밀어치기 ${ctx.raw.y}%`
+              }
+            }
+          }
+        }
+      });
+      }
+
+      renderBatterDetail();
+      renderBatterTable(filtered);
+    }
+
+    function renderBatterDetail() {
+      const b = state.selectedBatterIdx !== null ? batters[state.selectedBatterIdx] : null;
+      if (!b) {
+        document.getElementById('bdNameKo').textContent = '선수를 선택하세요';
+        document.getElementById('bdNameJa').textContent = '';
+        document.getElementById('bdTeamBadge').textContent = '-';
+        const bdPosEl = document.getElementById('bdPosBadge');
+        bdPosEl.textContent = '-';
+        bdPosEl.className = 'px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500';
+        document.getElementById('bdBatsBadge').textContent = '-';
+        document.getElementById('bdStatsLine').textContent = '선수를 선택하면 성적과 타구·코스별 데이터가 표시됩니다.';
+        document.getElementById('bdNf3Link').href = 'https://nf3.sakura.ne.jp/index.html';
+        document.getElementById('bdCourseLink').href = 'https://baseballdata.jp/';
+        document.getElementById('bdFieldSvg').innerHTML = '<div class="text-xs text-slate-400 text-center py-8">선수를 선택하세요</div>';
+        document.getElementById('bdDirDetailWrap').innerHTML = '';
+        document.getElementById('bdCourseGrid').innerHTML = '<div class="text-xs text-slate-400 text-center py-8">선수를 선택하세요</div>';
+        return;
+      }
+      document.getElementById('bdNameKo').textContent = b.name_ko || b.name_ja;
+      document.getElementById('bdNameJa').textContent = b.name_ja || '';
+      document.getElementById('bdTeamBadge').textContent = `${b.ko_team} (${b.leg})`;
+      const bdPos = b.pos || '-';
+      const bdPosEl = document.getElementById('bdPosBadge');
+      bdPosEl.textContent = bdPos;
+      bdPosEl.className = 'px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold ' + (bdPos === '포수' ? 'bg-amber-100 text-amber-800' : (bdPos === '내야' ? 'bg-blue-100 text-blue-800' : (bdPos === '외야' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700')));
+      document.getElementById('bdBatsBadge').textContent = batsLabel(b.bats);
+      document.getElementById('bdStatsLine').textContent = `PA ${b.pa} · AB ${b.ab} · 안타 ${b.h} · 홈런 ${b.hr} · 삼진 ${b.so} · 타율 ${fmtAvg(b.avg)} · OPS ${fmtAvg(b.ops)}`;
+      document.getElementById('bdNf3Link').href = b.nf3_url || 'https://nf3.sakura.ne.jp/index.html';
+      document.getElementById('bdCourseLink').href = b.bd_id ? `https://baseballdata.jp/${b.bd_id}/ctop.html` : 'https://baseballdata.jp/';
+
+      document.getElementById('bdFieldSvg').innerHTML = renderFieldSvg(b.lPct, b.cPct, b.rPct, `타구 ${b.dirTotal}개`);
+
+      const dd = b.dir_detail;
+      const dirWrap = document.getElementById('bdDirDetailWrap');
+      if (dd) {
+        dirWrap.innerHTML = `
+          <div class="font-bold text-slate-800 mb-1">방향별 안타 · 홈런 · 아웃</div>
+          <div class="flex justify-between"><span>좌익수 방면</span><span class="font-semibold tabular-nums">안타 ${dd.l_h} · 홈런 ${dd.l_hr} · 아웃 ${dd.l_out}</span></div>
+          <div class="flex justify-between"><span>중견수 방면</span><span class="font-semibold tabular-nums">안타 ${dd.c_h} · 홈런 ${dd.c_hr} · 아웃 ${dd.c_out}</span></div>
+          <div class="flex justify-between"><span>우익수 방면</span><span class="font-semibold tabular-nums">안타 ${dd.r_h} · 홈런 ${dd.r_hr} · 아웃 ${dd.r_out}</span></div>
+        `;
+      } else {
+        dirWrap.innerHTML = `<div class="text-slate-500">세부 안타·홈런·아웃 방향 데이터가 없는 선수입니다 (좌 ${b.l} · 중 ${b.c} · 우 ${b.r}).</div>`;
+      }
+
+      renderCourseGrid(document.getElementById('bdCourseGrid'), b.course, state.bdSplit, state.bdMetric);
+
+    }
+
+    function renderBatterTable(filtered) {
+      const { col, dir } = state.batterSort;
+      const rows = [...filtered].sort((a, b) => {
+        const av = a[col] ?? -999;
+        const bv = b[col] ?? -999;
+        if (typeof av === 'string') return av.localeCompare(bv, 'ko') * dir;
+        return (av - bv) * dir;
+      });
+      const posCls = p => p === '포수' ? 'bg-amber-50 text-amber-700' : (p === '내야' ? 'bg-blue-50 text-blue-700' : (p === '외야' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'));
+      document.getElementById('batterTableBody').innerHTML = rows.map(b => {
+        const bp = b.pos || '-';
+        return `
+        <tr class="hover:bg-slate-50 cursor-pointer ${b._idx === state.selectedBatterIdx ? 'bg-emerald-50/70' : ''}" data-bidx="${b._idx}">
+          <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">${escapeHtml(b.name_ko)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5">${escapeHtml(b.ko_team)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5"><span class="inline-block px-1.5 py-0 rounded text-[10px] font-semibold ${posCls(bp)}">${escapeHtml(bp)}</span></td>
+          <td class="px-1.5 sm:px-2 py-0.5">${batsLabel(b.bats)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${b.pa}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${fmtAvg(b.avg)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${fmtAvg(b.ops)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${b.hr}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${b.so}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right text-emerald-700 font-semibold">${b.pullPct !== null ? fmtPct(b.pullPct) : '-'}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right text-blue-700 font-semibold">${b.centerPct !== null ? fmtPct(b.centerPct) : '-'}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right text-amber-700 font-semibold">${b.oppoPct !== null ? fmtPct(b.oppoPct) : '-'}</td>
+        </tr>`;
+      }).join('');
+
+      document.querySelectorAll('#batterTableBody tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          state.selectedBatterIdx = Number(tr.dataset.bidx);
+          renderBattersTab();
+        });
+      });
+    }
+
+    document.getElementById('batterTeamFilter').addEventListener('change', e => { state.batterTeam = e.target.value; renderBattersTab(); });
+    document.getElementById('batterPosFilter').addEventListener('change', e => { state.batterPos = e.target.value; renderBattersTab(); });
+    document.getElementById('batterSelectFilter').addEventListener('change', e => { state.selectedBatterIdx = e.target.value === '' ? null : Number(e.target.value); renderBattersTab(); });
+    document.getElementById('batterBatsFilter').addEventListener('change', e => { state.batterBats = e.target.value; renderBattersTab(); });
+    const syncMinPa = (val) => {
+      const v = Math.max(0, Math.floor(Number(val) || 0));
+      state.batterMinPa = v;
+      document.getElementById('batterMinPa').value = Math.min(550, v);
+      document.getElementById('batterMinPaInput').value = v;
+      renderBattersTab();
+    };
+    document.getElementById('batterMinPa').addEventListener('input', e => syncMinPa(e.target.value));
+    document.getElementById('batterMinPa').addEventListener('change', e => syncMinPa(e.target.value));
+    document.getElementById('batterMinPaInput').addEventListener('input', e => syncMinPa(e.target.value));
+    document.getElementById('batterMinPaInput').addEventListener('change', e => syncMinPa(e.target.value));
+    document.getElementById('batterResetBtn').addEventListener('click', () => {
+      state.batterTeam = 'ALL';
+      state.batterPos = 'ALL';
+      state.batterBats = 'ALL';
+      state.batterMinPa = 0;
+      state.batterQuery = '';
+      state.selectedBatterIdx = null;
+      state.batterSort = { col: 'pa', dir: -1 };
+      document.getElementById('batterTeamFilter').value = 'ALL';
+      document.getElementById('batterPosFilter').value = 'ALL';
+      document.getElementById('batterBatsFilter').value = 'ALL';
+      document.getElementById('batterMinPa').value = 0;
+      document.getElementById('batterMinPaInput').value = 0;
+      document.getElementById('batterSearch').value = '';
+      renderBattersTab();
+    });
+    document.getElementById('batterSearch').addEventListener('input', e => { state.batterQuery = e.target.value; renderBattersTab(); });
+    document.getElementById('bdCourseSplit').addEventListener('change', e => { state.bdSplit = Number(e.target.value); renderBatterDetail(); });
+    document.getElementById('bdCourseMetric').addEventListener('change', e => { state.bdMetric = e.target.value; renderBatterDetail(); });
+    document.querySelectorAll('th[data-bcol]').forEach(th => {
+      th.addEventListener('click', () => {
+        const c = th.dataset.bcol;
+        if (state.batterSort.col === c) state.batterSort.dir *= -1;
+        else { state.batterSort.col = c; state.batterSort.dir = -1; }
+        renderBattersTab();
+      });
+    });
+
+    // --- PITCHERS TAB ---
+    function initPitcherFilters() {
+      const sel = document.getElementById('pitcherTeamFilter');
+      if (sel.options.length === 1) {
+        teams.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.ko_team;
+          opt.textContent = `${t.ko_team} (${t.leg})`;
+          sel.appendChild(opt);
+        });
+      }
+    }
+
+    function getFilteredPitchers() {
+      const q = state.pitcherQuery.trim().toLowerCase();
+      return pitchers.filter(p => {
+        if (state.pitcherTeam !== 'ALL' && p.ko_team !== state.pitcherTeam) return false;
+        if (state.pitcherRole !== 'ALL' && (p.role || '계투') !== state.pitcherRole) return false;
+        if (q) {
+          const hit = (p.name_ko || '').toLowerCase().includes(q) || (p.name_ja || '').toLowerCase().includes(q);
+          if (!hit) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        const { col, dir } = state.pitcherSort;
+        const av = a[col], bv = b[col];
+        const aNull = av === null || av === undefined;
+        const bNull = bv === null || bv === undefined;
+        if (aNull && bNull) return 0;
+        if (aNull) return 1;
+        if (bNull) return -1;
+        if (typeof av === 'string') return av.localeCompare(bv, 'ko') * dir;
+        return (av - bv) * dir;
+      });
+    }
+
+    function renderPitchersTab() {
+      initPitcherFilters();
+      const filtered = getFilteredPitchers();
+
+      if (state.selectedPitcherIdx !== null && !filtered.some(p => p._idx === state.selectedPitcherIdx)) {
+        state.selectedPitcherIdx = null;
+      }
+
+      const pSel = document.getElementById('pitcherSelectFilter');
+      const roleCls = r => r === '선발' ? 'bg-blue-50 text-blue-700' : (r === '마무리' ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-700');
+
+      if (filtered.length === 0) {
+        pSel.innerHTML = '<option value="">조건에 맞는 선수 없음</option>';
+      } else {
+        pSel.innerHTML = `<option value="" ${state.selectedPitcherIdx === null ? 'selected' : ''}>선수를 선택하세요</option>` + filtered
+          .map(p => `<option value="${p._idx}" ${p._idx === state.selectedPitcherIdx ? 'selected' : ''}>${escapeHtml(p.name_ko)} (${escapeHtml(p.ko_team)} · ${escapeHtml(p.throwsKo)} · ${escapeHtml(p.role || '계투')} · ${p.totalAb}AB)</option>`)
+          .join('');
+      }
+
+      document.getElementById('pitcherTableBody').innerHTML = filtered.map(p => {
+        const r = p.role || '계투';
+        return `
+        <tr class="hover:bg-slate-50 cursor-pointer ${p._idx === state.selectedPitcherIdx ? 'bg-emerald-50/70' : ''}" data-pidx="${p._idx}">
+          <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">${escapeHtml(p.name_ko)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5">${escapeHtml(p.ko_team)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-slate-600 font-semibold">${escapeHtml(p.throwsKo)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5"><span class="inline-block px-1.5 py-0 rounded text-[10px] font-semibold ${roleCls(r)}">${escapeHtml(r)}</span></td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${p.totalAb}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${p.avgStr}</td>
+        </tr>`;
+      }).join('');
+
+      document.querySelectorAll('#pitcherTableBody tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          state.selectedPitcherIdx = Number(tr.dataset.pidx);
+          renderPitchersTab();
+        });
+      });
+
+      renderPitcherDetail();
+    }
+
+    function renderPitcherDetail() {
+      const p = state.selectedPitcherIdx !== null ? pitchers[state.selectedPitcherIdx] : null;
+      if (!p) {
+        document.getElementById('pdNameKo').textContent = '선수를 선택하세요';
+        document.getElementById('pdNameJa').textContent = '';
+        document.getElementById('pdTeamBadge').textContent = '-';
+        const pdRoleEl = document.getElementById('pdRoleBadge');
+        pdRoleEl.textContent = '-';
+        pdRoleEl.className = 'px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500';
+        document.getElementById('pdThrowsBadge').textContent = '-';
+        document.getElementById('pdSummaryStats').textContent = '선수를 선택하면 구종·코스·볼카운트 분석이 표시됩니다.';
+        document.getElementById('pdProfileLink').href = 'https://baseballdata.jp/';
+        document.getElementById('pdPitchTypeLink').href = 'https://baseballdata.jp/';
+        document.getElementById('pdCourseLink').href = 'https://baseballdata.jp/';
+        document.getElementById('pdCountLink').href = 'https://baseballdata.jp/';
+        document.getElementById('pdPitchTypesBody').innerHTML = '<tr><td colspan="13" class="px-3 py-6 text-center text-slate-400">선수를 선택하세요.</td></tr>';
+        if (pitcherWhiffChart) { pitcherWhiffChart.destroy(); pitcherWhiffChart = null; }
+        document.getElementById('pdCourseGrid').innerHTML = '<div class="text-xs text-slate-400 text-center py-8">선수를 선택하세요</div>';
+        if (pitcherCountChart) { pitcherCountChart.destroy(); pitcherCountChart = null; }
+        document.getElementById('pdCountsBody').innerHTML = '<tr><td colspan="7" class="px-3 py-6 text-center text-slate-400">선수를 선택하세요.</td></tr>';
+        return;
+      }
+
+      document.getElementById('pdNameKo').textContent = p.name_ko || p.name_ja;
+      document.getElementById('pdNameJa').textContent = p.name_ja || '';
+      document.getElementById('pdTeamBadge').textContent = `${p.ko_team} (${p.leg})`;
+      const pdRole = p.role || '계투';
+      const pdRoleEl = document.getElementById('pdRoleBadge');
+      pdRoleEl.textContent = pdRole;
+      pdRoleEl.className = 'px-1.5 sm:px-2 py-0.5 rounded-full text-xs font-bold ' + (pdRole === '선발' ? 'bg-blue-100 text-blue-800' : (pdRole === '마무리' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'));
+      document.getElementById('pdThrowsBadge').textContent = p.throwsKo;
+      document.getElementById('pdSummaryStats').textContent = `피타수 ${p.totalAb} · 피안타 ${p.totalH} · 피홈런 ${p.totalHr} · 탈삼진 ${p.totalSo} · 피안타율 ${p.avgStr}`;
+      document.getElementById('pdProfileLink').href = `https://baseballdata.jp/playerP/${p.pid}.html`;
+      document.getElementById('pdPitchTypeLink').href = `https://baseballdata.jp/playerP/${p.pid}_4.html`;
+      document.getElementById('pdCourseLink').href = `https://baseballdata.jp/playerP/${p.pid}_course.html`;
+      document.getElementById('pdCountLink').href = `https://baseballdata.jp/playerP/${p.pid}_4.html`;
+
+      // Pitch types table
+      const rawPtRows = p.validTypes.map(pt => ({
+        ...pt,
+        estPitches: estimatePitchesFromRates(pt.ab, pt.bb, pt.whiff, pt.called),
+        paEst: (pt.ab || 0) + (pt.bb || 0),
+        avgNum: parseStatNum(pt.avg),
+        whiffNum: parseStatNum(pt.whiff),
+        calledNum: parseStatNum(pt.called)
+      }));
+      const totalEstPitches = rawPtRows.reduce((sum, pt) => sum + (pt.estPitches || 0), 0);
+      const ptRows = rawPtRows.map(pt => ({
+        ...pt,
+        estShare: (pt.estPitches && totalEstPitches > 0) ? (pt.estPitches / totalEstPitches) * 100 : 0
+      })).sort((a, b) => {
+        const { col, dir } = state.pitchTypeSort;
+        const av = a[col] ?? 0, bv = b[col] ?? 0;
+        if (typeof av === 'string') return av.localeCompare(bv, 'ko') * dir;
+        return (av - bv) * dir;
+      });
+      document.getElementById('pdPitchTypesBody').innerHTML = ptRows.length ? ptRows.map(pt => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">${escapeHtml(pt.type)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${escapeHtml(pt.avg)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right font-bold text-indigo-700">${pt.estPitches !== null ? pt.estPitches : '-'}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right text-slate-600">${pt.estPitches !== null ? pt.estShare.toFixed(1) + '%' : '-'}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold text-slate-800">${pt.paEst}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${pt.ab}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${pt.h}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${pt.out}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${pt.hr}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${pt.bb || 0}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right">${pt.so}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right text-emerald-700 font-semibold">${escapeHtml(pt.whiff)}</td>
+          <td class="px-1.5 sm:px-2 py-0.5 text-right text-blue-700 font-semibold">${escapeHtml(pt.called)}</td>
+        </tr>
+      `).join('') : '<tr><td colspan="13" class="px-3 py-4 text-center text-slate-400">구종별 데이터가 없습니다.</td></tr>';
+
+      // Whiff & Called Chart
+      if (pitcherWhiffChart) pitcherWhiffChart.destroy();
+      pitcherWhiffChart = new Chart(document.getElementById('pitcherWhiffChart'), {
+        type: 'bar',
+        data: {
+          labels: ptRows.map(pt => pt.type),
+          datasets: [
+            { label: '헛스윙률 (%)', data: ptRows.map(pt => parseStatNum(pt.whiff)), backgroundColor: '#10b981' },
+            { label: '루킹률 (%)', data: ptRows.map(pt => parseStatNum(pt.called)), backgroundColor: '#3b82f6' }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: { y: { beginAtZero: true, ticks: { callback: v => v + '%' } } }
+        }
+      });
+
+      // 5x5 Course Grid
+      renderCourseGrid(document.getElementById('pdCourseGrid'), p.course, state.pdSplit, state.pdMetric);
+
+      // Counts Mix & Performance
+      let counts = p.counts || [];
+      if (state.pdHideEmptyCounts) {
+        counts = counts.filter(c => (c.ab > 0) || (c.mix && Object.keys(c.mix).length > 0));
+      }
+
+      const pitchNamesSet = new Set();
+      counts.forEach(c => Object.keys(c.mix || {}).forEach(k => pitchNamesSet.add(k)));
+      const pitchNames = Array.from(pitchNamesSet);
+      const palette = ['#0f172a', '#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#64748b'];
+
+      if (pitcherCountChart) pitcherCountChart.destroy();
+      pitcherCountChart = new Chart(document.getElementById('pitcherCountChart'), {
+        type: 'bar',
+        data: {
+          labels: counts.map(c => c.count),
+          datasets: pitchNames.map((pn, i) => ({
+            label: pn,
+            data: counts.map(c => (c.mix && c.mix[pn]) ? c.mix[pn] : 0),
+            backgroundColor: palette[i % palette.length]
+          }))
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: { stacked: true },
+            y: { stacked: true, max: 100, ticks: { callback: v => v + '%' } }
+          },
+          plugins: {
+            tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.raw}%` } }
+          }
+        }
+      });
+
+      const sortedCounts = counts.map(c => ({ ...c, avgNum: parseStatNum(c.avg) })).sort((a, b) => {
+        const { col, dir } = state.countSort;
+        const av = a[col] ?? 0, bv = b[col] ?? 0;
+        if (typeof av === 'string') return av.localeCompare(bv) * dir;
+        return (av - bv) * dir;
+      });
+      document.getElementById('pdCountsBody').innerHTML = sortedCounts.length ? sortedCounts.map(c => {
+        const mixStr = Object.entries(c.mix || {})
+          .sort((a, b) => b[1] - a[1])
+          .map(([k, v]) => `<span class="inline-block bg-slate-100 text-slate-700 rounded px-1 py-0 mr-1">${escapeHtml(k)} <b>${v}%</b></span>`)
+          .join('');
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">${escapeHtml(c.count)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right">${c.ab}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right">${c.h}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right">${c.out}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right">${c.hr}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${escapeHtml(c.avg)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-[11px]">${mixStr || '<span class="text-slate-400">-</span>'}</td>
+          </tr>
+        `;
+      }).join('') : '<tr><td colspan="7" class="px-3 py-4 text-center text-slate-400">볼카운트 데이터가 없습니다.</td></tr>';
+    }
+
+    document.getElementById('pitcherTeamFilter').addEventListener('change', e => { state.pitcherTeam = e.target.value; renderPitchersTab(); });
+    document.getElementById('pitcherRoleFilter').addEventListener('change', e => { state.pitcherRole = e.target.value; renderPitchersTab(); });
+    document.getElementById('pitcherSelectFilter').addEventListener('change', e => { state.selectedPitcherIdx = e.target.value === '' ? null : Number(e.target.value); renderPitchersTab(); });
+    document.getElementById('pitcherSearch').addEventListener('input', e => { state.pitcherQuery = e.target.value; renderPitchersTab(); });
+    document.getElementById('pitcherResetBtn').addEventListener('click', () => {
+      state.pitcherTeam = 'ALL';
+      state.pitcherRole = 'ALL';
+      state.pitcherQuery = '';
+      state.selectedPitcherIdx = null;
+      state.pitcherSort = { col: 'totalAb', dir: -1 };
+      document.getElementById('pitcherTeamFilter').value = 'ALL';
+      document.getElementById('pitcherRoleFilter').value = 'ALL';
+      document.getElementById('pitcherSearch').value = '';
+      renderPitchersTab();
+    });
+    document.getElementById('pdCourseSplit').addEventListener('change', e => { state.pdSplit = Number(e.target.value); renderPitcherDetail(); });
+    document.getElementById('pdCourseMetric').addEventListener('change', e => { state.pdMetric = e.target.value; renderPitcherDetail(); });
+    document.getElementById('pdHideEmptyCounts').addEventListener('change', e => { state.pdHideEmptyCounts = e.target.checked; renderPitcherDetail(); });
+    document.getElementById('imgLightboxCloseBtn').addEventListener('click', () => document.getElementById('imgLightboxModal').classList.add('hidden'));
+    document.getElementById('imgLightboxModal').addEventListener('click', e => {
+      if (e.target === e.currentTarget) e.currentTarget.classList.add('hidden');
+    });
+    document.querySelectorAll('th[data-pcol]').forEach(th => {
+      th.addEventListener('click', () => {
+        const c = th.dataset.pcol;
+        if (state.pitcherSort.col === c) state.pitcherSort.dir *= -1;
+        else { state.pitcherSort.col = c; state.pitcherSort.dir = (c === 'name_ko' || c === 'ko_team' || c === 'role') ? 1 : -1; }
+        renderPitchersTab();
+      });
+    });
+    document.querySelectorAll('th[data-ptcol]').forEach(th => {
+      th.addEventListener('click', () => {
+        const c = th.dataset.ptcol;
+        if (state.pitchTypeSort.col === c) state.pitchTypeSort.dir *= -1;
+        else { state.pitchTypeSort.col = c; state.pitchTypeSort.dir = (c === 'type') ? 1 : -1; }
+        renderPitcherDetail();
+      });
+    });
+    document.querySelectorAll('th[data-ccol]').forEach(th => {
+      th.addEventListener('click', () => {
+        const c = th.dataset.ccol;
+        if (state.countSort.col === c) state.countSort.dir *= -1;
+        else { state.countSort.col = c; state.countSort.dir = (c === 'count') ? 1 : -1; }
+        renderPitcherDetail();
+      });
+    });
+
+    document.getElementById('exportPitchTypesCsvBtn').addEventListener('click', () => {
+      const p = state.selectedPitcherIdx !== null ? pitchers[state.selectedPitcherIdx] : null;
+      if (!p) return;
+      const raw = p.validTypes.map(pt => ({
+        ...pt,
+        estPitches: estimatePitchesFromRates(pt.ab, pt.bb, pt.whiff, pt.called),
+        paEst: (pt.ab || 0) + (pt.bb || 0)
+      }));
+      const tot = raw.reduce((s, r) => s + (r.estPitches || 0), 0);
+      const header = ['선수명', '구단', '구종', '피안타율', '추정투구수', '비중(%)', '승부(AB+BB)', 'AB', '안타', '아웃', 'HR', 'BB', '삼진', '헛스윙률', '루킹률'];
+      const lines = [header.join(',')];
+      raw.forEach(r => {
+        const share = (r.estPitches && tot > 0) ? ((r.estPitches / tot) * 100).toFixed(1) : '';
+        lines.push([
+          `"${p.name_ko}"`, `"${p.ko_team}"`, `"${r.type}"`, r.avg,
+          r.estPitches !== null ? r.estPitches : '', share,
+          r.paEst, r.ab, r.h, r.out, r.hr, r.bb || 0, r.so, r.whiff, r.called
+        ].join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${p.name_ko}_구종별_투구수.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+
+    // --- 2026 SABER TAB ---
+    const SABER_GLOSSARY = {
+      'WAR': '대체 선수(Replacement Level) 대비 팀에 몇 승을 더 안겨주었는지 나타내는 종합 기여도 지표입니다.',
+      'RSAA': '리그 평균 투수 대비 실점을 얼마나 억제했는지(Runs Saved Above Average) 나타냅니다.',
+      'FIP': '수비 무관 평균자책점. 삼진·볼넷·홈런만으로 투수의 실점 억제력을 평가합니다.',
+      'xFIP': 'FIP에서 피홈런을 리그 평균 HR/FB 비율로 보정한 기대 평균자책점입니다.',
+      'tRA': 'True Runs Allowed. 수비 영향을 배제하고 삼진·볼넷·홈런·타구 유형으로 산출한 유사 실점률입니다.',
+      'kwERA': '탈삼진과 볼넷 비율만으로 산출한 간이 기대 평균자책점입니다.',
+      'SIERA': 'Skill-Interactive ERA. 수비·운의 변동을 배제하고 탈삼진·볼넷·땅볼 비율의 상호작용을 반영한 지표입니다.',
+      'FIP- / tRA- / SIERA-': '파크팩터와 리그 평균을 100으로 보정한 지표입니다. 낮을수록 우수합니다 (예: 70이면 리그 평균보다 30% 뛰어남).',
+      'wRAA': '리그 평균 타자 대비 타격으로 몇 점을 더 기여했는지 나타내는 누적 득점 기여 지표입니다.',
+      'wRC+': '파크팩터와 리그 환경을 보정한 타석당 득점 생산력입니다. 리그 평균이 100입니다.',
+      'wOBA': '단타·2루타·3루타·홈런·볼넷·사구 등에 실제 득점 가치를 가중치로 부여해 출루율 스케일로 환산한 종합 공격 지표입니다.',
+      'OPS': '출루율(OBP)과 장타율(SLG)을 합산한 지표(OBP + SLG)로, 타자의 출루 능력과 장타력을 종합적으로 보여줍니다.',
+      'OBP': '출루율(On-Base Percentage). 타석에서 안타·볼넷·사구 등으로 출루한 비율((안타 + 볼넷 + 사구) ÷ (타수 + 볼넷 + 사구 + 희생플라이))입니다.',
+      'SLG': '장타율(Slugging Percentage). 타수당 총루타 비율((단타 + 2×2루타 + 3×3루타 + 4×홈런) ÷ 타수)로 타자의 순수 장타 생산력을 나타냅니다.',
+      'ISO': '순장타율(장타율 - 타율)로 순수 장타 생산 능력을 나타냅니다.',
+      'BABIP': '홈런을 제외한 인플레이 타구의 안타 비율입니다.',
+      'K%': '상대 타석 중 탈삼진 비율(%)입니다.',
+      'BB%': '상대 타석 중 볼넷 비율(%)입니다.',
+      'K-BB%': 'K%에서 BB%를 뺀 값(%)으로 투수의 순수 구위·제구 지표입니다.',
+      'DER': '홈런을 제외한 인플레이 타구 중 수비로 아웃 처리된 비율입니다.',
+      'HR/FB%': '외야 플라이 타구 중 홈런 비율(%)입니다.',
+      'GB% / LD% / FB% / PU%': '인플레이 타구 중 땅볼(GB), 라인드라이브(LD), 플라이볼(FB), 내야 팝업(PU) 비율(%)입니다.',
+      'Grade': 'NPB BASEMENT의 구종 종합 등급입니다 (높을수록 위력적).',
+      'xPV / xPV/100': '기대 구종 가치(Pitch Value) 및 100구당 기대 구종 가치입니다 (+일수록 우수).',
+      'CSW%': '전체 투구 중 루킹 스트라이크 + 헛스윙 비율(%)입니다.',
+      'SwStr% / Whiff%': 'SwStr%는 전체 투구 대비 헛스윙 비율, Whiff%는 스윙 대비 헛스윙 비율(%)입니다.',
+      'Putaway%': '2스트라이크 이후 던진 공으로 삼진을 잡아낸 비율(%)입니다.',
+      'xwOBAcon / wOBAcon': '인플레이 피타구(Contact)에 대한 기대 wOBA 및 실제 wOBA입니다 (투수는 낮을수록 우수).',
+      '구종': '투수가 던진 구종 코드입니다 (FF: 포심, SI: 싱커/투심, FC: 커터, SL: 슬라이더, CU/KC: 커브, CH: 체인지업, FS/FO: 스플리터/포크 등).',
+      '투구수': '2026 시즌 해당 구종을 던진 총 투구 수입니다.',
+      '비중%': '전체 투구 중 해당 구종이 차지하는 구사율(%)입니다.',
+      '구속': '해당 구종의 평균 구속(km/h)입니다.',
+      'xPV': '기대 구종 가치(Expected Pitch Value)로, 투구 결과를 기대 득점 가치로 환산한 누적 지표입니다 (+일수록 우수).',
+      'xPV/100': '100구당 기대 구종 가치입니다. 투구 수가 달라도 구종 자체의 위력·효율성을 비교할 수 있습니다 (+일수록 우수).',
+      'SwStr%': '전체 투구 대비 헛스윙 비율(%)입니다.',
+      'Whiff%': '타자의 스윙 대비 헛스윙 비율(%)입니다.',
+      'GB%': '인플레이 타구 중 땅볼 비율(%)입니다.',
+      'LD%': '인플레이 타구 중 라인드라이브 타구 비율(%)입니다.',
+      'FB%': '인플레이 타구 중 플라이볼(뜬공) 비율(%)입니다.',
+      'PU%': '인플레이 타구 중 내야 팝업 비율(%)입니다.',
+      'xwOBAcon': '인플레이 피타구(Contact)의 타구 질 기반 기대 wOBA입니다 (투수는 낮을수록 우수).',
+      'wOBAcon': '인플레이 피타구(Contact)의 실제 결과 wOBA입니다 (투수는 낮을수록 우수).'
+    };
+
+    function initSaberFilters() {
+      const sel = document.getElementById('saberTeamFilter');
+      if (sel.options.length === 1) {
+        teams.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.ko_team;
+          opt.textContent = `${t.ko_team} (${t.leg})`;
+          sel.appendChild(opt);
+        });
+      }
+      const rSel = document.getElementById('saberRoleFilter');
+      const rLabel = document.getElementById('saberRoleLabel');
+      const desired = state.saberMode === 'pitcher'
+        ? [['ALL', '전체 보직'], ['선발', '선발'], ['계투', '계투'], ['마무리', '마무리']]
+        : [['ALL', '전체 포지션'], ['내야', '내야'], ['외야', '외야'], ['포수', '포수']];
+      rLabel.textContent = state.saberMode === 'pitcher' ? '보직' : '포지션';
+      if (rSel.dataset.mode !== state.saberMode) {
+        rSel.innerHTML = desired.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+        rSel.dataset.mode = state.saberMode;
+        state.saberRole = 'ALL';
+      }
+    }
+
+    function getFilteredSaberList() {
+      const isP = state.saberMode === 'pitcher';
+      const src = isP ? pitchers : batters;
+      const q = state.saberQuery.trim().toLowerCase();
+      return src.filter(item => {
+        if (state.saberTeam !== 'ALL' && item.ko_team !== state.saberTeam) return false;
+        if (state.saberRole !== 'ALL') {
+          const val = isP ? (item.role || '계투') : (item.pos || '');
+          if (val !== state.saberRole) return false;
+        }
+        if (q) {
+          const hit = (item.name_ko || '').toLowerCase().includes(q) || (item.name_ja || '').toLowerCase().includes(q);
+          if (!hit) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        const { col, dir } = state.saberSort;
+        const av = a[col], bv = b[col];
+        const aNull = av === null || av === undefined;
+        const bNull = bv === null || bv === undefined;
+        if (aNull && bNull) return 0;
+        if (aNull) return 1;
+        if (bNull) return -1;
+        if (typeof av === 'string') return av.localeCompare(bv, 'ko') * dir;
+        return (av - bv) * dir;
+      });
+    }
+
+    function renderSaberTab() {
+      initSaberFilters();
+      const isP = state.saberMode === 'pitcher';
+      document.getElementById('sbDetailTermCloseBtn').addEventListener('click', () => { document.getElementById('sbDetailExplainBox').classList.add('hidden'); });
+    document.getElementById('saberModePitcherBtn').className = isP
+        ? 'px-2.5 py-1.5 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-sm'
+        : 'px-2.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900';
+      document.getElementById('saberModeBatterBtn').className = !isP
+        ? 'px-2.5 py-1.5 rounded-md text-xs font-bold bg-white text-indigo-700 shadow-sm'
+        : 'px-2.5 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:text-slate-900';
+      document.getElementById('saberListTitle').textContent = isP ? '2026 세이버 투수 목록' : '2026 세이버 타자 목록';
+
+      const filtered = getFilteredSaberList();
+
+      let selIdx = isP ? state.selectedSaberPitcherIdx : state.selectedSaberBatterIdx;
+      if (selIdx !== null && !filtered.some(x => x._idx === selIdx)) {
+        selIdx = null;
+        if (isP) state.selectedSaberPitcherIdx = null;
+        else state.selectedSaberBatterIdx = null;
+      }
+
+      const selEl = document.getElementById('saberSelectFilter');
+      if (filtered.length === 0) {
+        selEl.innerHTML = '<option value="">조건에 맞는 선수 없음</option>';
+      } else {
+        selEl.innerHTML = `<option value="" ${selIdx === null ? 'selected' : ''}>선수를 선택하세요</option>` + filtered.map(x => {
+          const tag = isP ? (x.role || '계투') : (x.pos || '-');
+          const hand = isP ? x.throwsKo : (x.batsKo || '-');
+          return `<option value="${x._idx}" ${x._idx === selIdx ? 'selected' : ''}>${escapeHtml(x.name_ko)} (${escapeHtml(x.ko_team)} · ${escapeHtml(hand)} · ${escapeHtml(tag)})</option>`;
+        }).join('');
+      }
+
+      const thead = document.getElementById('saberTableHead');
+      if (isP) {
+        thead.innerHTML = `<tr>
+          <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-scol="name_ko">선수명</th>
+          <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-scol="ko_team">구단</th>
+          <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-scol="throwsKo">투구</th>
+          <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-scol="role">보직</th>
+          <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-scol="war26">WAR</th>
+          <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-scol="tra26">tRA</th>
+          <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-scol="fip26">FIP</th>
+        </tr>`;
+      } else {
+        thead.innerHTML = `<tr>
+          <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-scol="name_ko">선수명</th>
+          <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-scol="ko_team">구단</th>
+          <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-scol="batsKo">타석</th>
+          <th class="px-1.5 sm:px-2 py-1 cursor-pointer hover:text-slate-900 select-none" data-scol="pos">포지션</th>
+          <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-scol="war26">WAR</th>
+          <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-scol="wrc26">wRC+</th>
+          <th class="px-1.5 sm:px-2 py-1 text-right cursor-pointer hover:text-slate-900 select-none" data-scol="woba26">wOBA</th>
+        </tr>`;
+      }
+      thead.querySelectorAll('th[data-scol]').forEach(th => {
+        th.addEventListener('click', () => {
+          const c = th.dataset.scol;
+          if (state.saberSort.col === c) state.saberSort.dir *= -1;
+          else { state.saberSort.col = c; state.saberSort.dir = -1; }
+          renderSaberTab();
+        });
+      });
+
+      document.getElementById('saberTableBody').innerHTML = filtered.map(x => {
+        if (isP) {
+          const r = x.role || '계투';
+          return `<tr class="hover:bg-slate-50 cursor-pointer ${x._idx === selIdx ? 'bg-indigo-50/70' : ''}" data-sidx="${x._idx}">
+            <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">${escapeHtml(x.name_ko)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5">${escapeHtml(x.ko_team)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-slate-600 font-semibold">${escapeHtml(x.throwsKo)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-slate-600">${escapeHtml(r)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold text-indigo-700">${x.war26 !== null ? x.war26.toFixed(1) : '<span class="text-slate-300">-</span>'}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right">${x.tra26 !== null ? x.tra26.toFixed(2) : '<span class="text-slate-300">-</span>'}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right">${x.fip26 !== null ? x.fip26.toFixed(2) : '<span class="text-slate-300">-</span>'}</td>
+          </tr>`;
+        } else {
+          return `<tr class="hover:bg-slate-50 cursor-pointer ${x._idx === selIdx ? 'bg-indigo-50/70' : ''}" data-sidx="${x._idx}">
+            <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">${escapeHtml(x.name_ko)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5">${escapeHtml(x.ko_team)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-slate-600 font-semibold">${escapeHtml(x.batsKo || '-')}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-slate-600">${escapeHtml(x.pos || '-')}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold text-indigo-700">${x.war26 !== null ? x.war26.toFixed(1) : '<span class="text-slate-300">-</span>'}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${x.wrc26 !== null ? x.wrc26 : '<span class="text-slate-300">-</span>'}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right">${x.woba26 !== null ? x.woba26.toFixed(3).replace(/^0/, '') : '<span class="text-slate-300">-</span>'}</td>
+          </tr>`;
+        }
+      }).join('');
+
+      document.querySelectorAll('#saberTableBody tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const idx = Number(tr.dataset.sidx);
+          if (isP) state.selectedSaberPitcherIdx = idx;
+          else state.selectedSaberBatterIdx = idx;
+          renderSaberTab();
+        });
+      });
+
+      renderSaberDetail();
+    }
+
+    function renderSaberDetail() {
+      const isP = state.saberMode === 'pitcher';
+      const glossaryList = document.getElementById('sbGlossaryList');
+      if (!glossaryList.dataset.ready) {
+        glossaryList.innerHTML = Object.entries(SABER_GLOSSARY).map(([k, v]) => `
+          <div class="bg-white rounded-lg border border-slate-200 px-2.5 py-2">
+            <div class="font-bold text-indigo-800">${escapeHtml(k)}</div>
+            <div class="text-slate-600 mt-0.5 leading-snug">${escapeHtml(v)}</div>
+          </div>`).join('');
+        glossaryList.dataset.ready = '1';
+      }
+
+      const homeLink = document.getElementById('sbProfilerHomeLink');
+      homeLink.href = isP ? 'https://npbbasement.com/pitching' : 'https://npbbasement.com/batting';
+      homeLink.textContent = 'NPB BASEMENT ↗';
+
+      const item = isP
+        ? (state.selectedSaberPitcherIdx !== null ? pitchers[state.selectedSaberPitcherIdx] : null)
+        : (state.selectedSaberBatterIdx !== null ? batters[state.selectedSaberBatterIdx] : null);
+      if (!item) {
+        document.getElementById('sbNameKo').textContent = '선수를 선택하세요';
+        document.getElementById('sbNameJa').textContent = '';
+        document.getElementById('sbTeamBadge').textContent = '-';
+        document.getElementById('sbRoleBadge').textContent = '-';
+        document.getElementById('sbHandBadge').textContent = '-';
+        document.getElementById('sbIpPaBadge').textContent = '-';
+        document.getElementById('sbBasicGrid').innerHTML = '';
+        document.getElementById('sbBasicGrid').classList.add('hidden');
+        document.getElementById('sbBasicEmpty').textContent = '선수를 선택하면 2026 베이직 스탯이 표시됩니다.';
+        document.getElementById('sbBasicEmpty').classList.remove('hidden');
+        document.getElementById('sbTermExplainBox').classList.add('hidden');
+        document.getElementById('sbDetailSectionTitle').textContent = isP ? '2. 세부 스탯 (2026 구종별 Pitch Value)' : '2. 세부 스탯 (타구 유형 비율 · 2026)';
+        document.getElementById('sbDetailTableHead').innerHTML = '';
+        document.getElementById('sbDetailTableBody').innerHTML = '';
+        document.getElementById('sbDetailTableWrap').classList.add('hidden');
+        document.getElementById('sbDetailEmpty').textContent = '선수를 선택하면 2026 세부 스탯이 표시됩니다.';
+        document.getElementById('sbDetailEmpty').classList.remove('hidden');
+        document.getElementById('sbDetailExplainBox').classList.add('hidden');
+        document.getElementById('sbHeatmapWrap').classList.add('hidden');
+        document.getElementById('sbHeatmapImg').removeAttribute('src');
+        document.getElementById('sbHeatmapLegend').innerHTML = '';
+        document.getElementById('sbHeatmapGrid').innerHTML = '';
+        document.getElementById('sbHeatmapGrid').classList.add('hidden');
+        return;
+      }
+
+      document.getElementById('sbNameKo').textContent = item.name_ko || item.name_ja;
+      document.getElementById('sbNameJa').textContent = item.name_ja || '';
+      document.getElementById('sbTeamBadge').textContent = `${item.ko_team} (${item.leg})`;
+      document.getElementById('sbRoleBadge').textContent = isP ? (item.role || '계투') : (item.pos || '-');
+      document.getElementById('sbHandBadge').textContent = isP ? item.throwsKo : (item.batsKo || '-');
+
+      const s26 = item.saber26;
+      const ipPaEl = document.getElementById('sbIpPaBadge');
+      const basicGrid = document.getElementById('sbBasicGrid');
+      const basicEmpty = document.getElementById('sbBasicEmpty');
+      const termBox = document.getElementById('sbTermExplainBox');
+      termBox.classList.add('hidden');
+
+      if (s26) {
+        const fmtN = (v, d = 2, suffix = '') => { if (v == null || !Number.isFinite(v)) return '-'; const c = Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v; return c.toFixed(d) + suffix; };
+        const fmtAvg3 = (v) => (v != null && Number.isFinite(v)) ? v.toFixed(3).replace(/^0/, '') : '-';
+        const calcLgAvg = (arr, field, wField) => {
+          let num = 0, den = 0;
+          for (const x of arr) {
+            const s = x.saber26;
+            if (!s || s[field] == null || !Number.isFinite(s[field])) continue;
+            const w = wField ? (s[wField] || 0) : 1;
+            if (w <= 0) continue;
+            num += s[field] * w;
+            den += w;
+          }
+          return den > 0 ? num / den : null;
+        };
+        let metrics = [];
+        if (isP) {
+          ipPaEl.textContent = s26.ip != null ? `2026 투구이닝 ${s26.ip.toFixed(1)} IP · TBF ${s26.tbf ?? '-'}` : '2026시즌';
+          metrics = [
+            { label: 'WAR', val: fmtN(s26.war, 1), avg: fmtN(calcLgAvg(pitchers, 'war', null), 1), accent: true, key: 'WAR' },
+            { label: 'RSAA', val: fmtN(s26.rsaa, 1), avg: fmtN(calcLgAvg(pitchers, 'rsaa', null), 1), key: 'RSAA' },
+            { label: 'FIP', val: fmtN(s26.fip, 2), avg: fmtN(calcLgAvg(pitchers, 'fip', 'ip'), 2), key: 'FIP' },
+            { label: 'xFIP', val: fmtN(s26.xfip, 2), avg: fmtN(calcLgAvg(pitchers, 'xfip', 'ip'), 2), key: 'xFIP' },
+            { label: 'tRA', val: fmtN(s26.tra, 2), avg: fmtN(calcLgAvg(pitchers, 'tra', 'ip'), 2), key: 'tRA' },
+            { label: 'kwERA', val: fmtN(s26.kwera, 2), avg: fmtN(calcLgAvg(pitchers, 'kwera', 'ip'), 2), key: 'kwERA' },
+            { label: 'SIERA', val: fmtN(s26.siera, 2), avg: fmtN(calcLgAvg(pitchers, 'siera', 'ip'), 2), key: 'SIERA' },
+            { label: 'K-BB%', val: fmtN(s26.k_bb_pct, 1, '%'), avg: fmtN(calcLgAvg(pitchers, 'k_bb_pct', 'ip'), 1, '%'), key: 'K-BB%' },
+            { label: 'K%', val: fmtN(s26.k_pct, 1, '%'), avg: fmtN(calcLgAvg(pitchers, 'k_pct', 'ip'), 1, '%'), key: 'K%' },
+            { label: 'BB%', val: fmtN(s26.bb_pct, 1, '%'), avg: fmtN(calcLgAvg(pitchers, 'bb_pct', 'ip'), 1, '%'), key: 'BB%' },
+            { label: 'FIP-', val: s26.fip_minus ?? '-', avg: '100', key: 'FIP- / tRA- / SIERA-' },
+            { label: 'xFIP-', val: s26.xfip_minus ?? '-', avg: '100', key: 'FIP- / tRA- / SIERA-' },
+            { label: 'tRA-', val: s26.tra_minus ?? '-', avg: '100', key: 'FIP- / tRA- / SIERA-' },
+            { label: 'SIERA-', val: s26.siera_minus ?? '-', avg: '100', key: 'FIP- / tRA- / SIERA-' },
+            { label: 'DER', val: fmtAvg3(s26.der), avg: fmtAvg3(calcLgAvg(pitchers, 'der', 'ip')), key: 'DER' },
+            { label: 'HR/FB%', val: fmtN(s26.hr_fb_pct, 1, '%'), avg: fmtN(calcLgAvg(pitchers, 'hr_fb_pct', 'ip'), 1, '%'), key: 'HR/FB%' },
+            { label: 'GB%', val: fmtN(s26.gb_pct, 1, '%'), avg: fmtN(calcLgAvg(pitchers, 'gb_pct', 'ip'), 1, '%'), key: 'GB% / LD% / FB% / PU%' },
+            { label: 'LD%', val: fmtN(s26.ld_pct, 1, '%'), avg: fmtN(calcLgAvg(pitchers, 'ld_pct', 'ip'), 1, '%'), key: 'GB% / LD% / FB% / PU%' },
+            { label: 'FB%', val: fmtN(s26.fb_pct, 1, '%'), avg: fmtN(calcLgAvg(pitchers, 'fb_pct', 'ip'), 1, '%'), key: 'GB% / LD% / FB% / PU%' },
+            { label: 'PU%', val: fmtN(s26.pu_pct, 1, '%'), avg: fmtN(calcLgAvg(pitchers, 'pu_pct', 'ip'), 1, '%'), key: 'GB% / LD% / FB% / PU%' }
+          ];
+        } else {
+          ipPaEl.textContent = s26.pa != null ? `2026 타석 ${s26.pa} PA` : '2026시즌';
+          metrics = [
+            { label: 'WAR', val: fmtN(s26.war, 1), avg: fmtN(calcLgAvg(batters, 'war', null), 1), accent: true, key: 'WAR' },
+            { label: 'wRC+', val: s26.wrc_plus ?? '-', avg: '100', accent: true, key: 'wRC+' },
+            { label: 'wRAA', val: fmtN(s26.wraa, 1), avg: fmtN(calcLgAvg(batters, 'wraa', null), 1), key: 'wRAA' },
+            { label: 'wOBA', val: fmtAvg3(s26.woba), avg: fmtAvg3(calcLgAvg(batters, 'woba', 'pa')), key: 'wOBA' },
+            { label: 'OPS', val: fmtAvg3(s26.ops), avg: fmtAvg3(calcLgAvg(batters, 'ops', 'pa')), key: 'OPS' },
+            { label: 'OBP', val: fmtAvg3(s26.obp), avg: fmtAvg3(calcLgAvg(batters, 'obp', 'pa')), key: 'OBP' },
+            { label: 'SLG', val: fmtAvg3(s26.slg), avg: fmtAvg3(calcLgAvg(batters, 'slg', 'pa')), key: 'SLG' },
+            { label: 'ISO', val: fmtAvg3(s26.iso), avg: fmtAvg3(calcLgAvg(batters, 'iso', 'pa')), key: 'ISO' },
+            { label: 'BABIP', val: fmtAvg3(s26.babip), avg: fmtAvg3(calcLgAvg(batters, 'babip', 'pa')), key: 'BABIP' },
+            { label: 'K%', val: fmtN(s26.k_pct, 1, '%'), avg: fmtN(calcLgAvg(batters, 'k_pct', 'pa'), 1, '%'), key: 'K%' },
+            { label: 'BB%', val: fmtN(s26.bb_pct, 1, '%'), avg: fmtN(calcLgAvg(batters, 'bb_pct', 'pa'), 1, '%'), key: 'BB%' },
+            { label: 'HR/FB%', val: fmtN(s26.hr_fb_pct, 1, '%'), avg: fmtN(calcLgAvg(batters, 'hr_fb_pct', 'pa'), 1, '%'), key: 'HR/FB%' }
+          ];
+        }
+        basicGrid.innerHTML = metrics.map(m => {
+          const valCls = m.accent ? 'text-indigo-700' : 'text-slate-900';
+          return `<button type="button" data-term="${escapeHtml(m.label)}" data-key="${escapeHtml(m.key)}" data-avg="${escapeHtml(String(m.avg))}" class="text-left rounded-xl bg-slate-50 border border-slate-200/80 hover:border-indigo-400 hover:bg-indigo-50/40 px-2.5 py-2 transition cursor-pointer">
+            <div class="flex items-center justify-between gap-1 text-[10px] font-semibold text-slate-500 leading-tight">
+              <span>${m.label}</span>
+              <span class="text-indigo-400 font-bold">?</span>
+            </div>
+            <div class="text-xs sm:text-sm font-extrabold tabular-nums mt-0.5 whitespace-nowrap ${valCls}">${m.val}</div>
+          </button>`;
+        }).join('');
+        basicGrid.querySelectorAll('button[data-term]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const term = btn.dataset.term;
+            const gKey = btn.dataset.key;
+            document.getElementById('sbTermTitle').textContent = term;
+            document.getElementById('sbTermValue').textContent = `2026 리그 평균: ${btn.dataset.avg}`;
+            document.getElementById('sbTermDesc').textContent = SABER_GLOSSARY[gKey] || SABER_GLOSSARY[term] || '해당 지표에 대한 설명이 없습니다.';
+            termBox.classList.remove('hidden');
+          });
+        });
+        basicGrid.classList.remove('hidden');
+        basicEmpty.classList.add('hidden');
+      } else {
+        ipPaEl.textContent = '-';
+        basicGrid.innerHTML = '';
+        basicGrid.classList.add('hidden');
+        basicEmpty.classList.remove('hidden');
+      }
+
+      const hmWrap = document.getElementById('sbHeatmapWrap');
+      const hmImg = document.getElementById('sbHeatmapImg');
+      const hmLegend = document.getElementById('sbHeatmapLegend');
+      const hmGrid = document.getElementById('sbHeatmapGrid');
+      const hmSingleWrap = document.getElementById('sbHeatmapSingleWrap');
+      if (item.hm26_grid) {
+        document.getElementById('sbHeatmapTitle').textContent = isP
+          ? 'Profiler - Detail 구종별 히트맵 (개별 확대 보기)'
+          : 'Profiler - Detail 타자 구종군별 히트맵 (개별 확대 보기)';
+        hmLegend.innerHTML = '';
+        hmSingleWrap.classList.add('hidden');
+        hmImg.removeAttribute('src');
+        const batLabels = ['Fastball (패스트볼)', 'Breaking (변화구)', 'Offspeed (오프스피드)'];
+        const renderSec = (title, badgeCls, arr) => {
+          if (!arr || !arr.length) return '';
+          return `<div>
+            <div class="flex items-center gap-2 mb-2">
+              <span class="px-2.5 py-0.5 rounded-md text-xs font-bold ${badgeCls}">${title}</span>
+              <span class="text-[11px] text-slate-400">Pitcher's View · 클릭 시 확대</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              ${arr.map((src, i) => `
+                <div class="bg-white rounded-xl border border-slate-200 p-2 shadow-sm hover:shadow-md transition flex flex-col items-center">
+                  ${!isP && batLabels[i] ? `<div class="text-xs font-bold text-slate-700 mb-1">${batLabels[i]}</div>` : ''}
+                  <img src="${src}" alt="히트맵 ${i+1}" class="hm-box-img w-full h-auto rounded cursor-zoom-in" />
+                </div>`).join('')}
+            </div>
+          </div>`;
+        };
+        const rTitle = isP ? '# Right (vs 우타자)' : '# Right (vs 우투수)';
+        const lTitle = isP ? '# Left (vs 좌타자)' : '# Left (vs 좌투수)';
+        hmGrid.innerHTML = renderSec(rTitle, 'bg-slate-900 text-white', item.hm26_grid.right)
+                         + renderSec(lTitle, 'bg-indigo-700 text-white', item.hm26_grid.left);
+        hmGrid.querySelectorAll('.hm-box-img').forEach(img => {
+          img.addEventListener('click', () => {
+            document.getElementById('hmZoomImg').src = img.src;
+            document.getElementById('hmZoomModal').classList.remove('hidden');
+          });
+        });
+        hmGrid.classList.remove('hidden');
+        hmWrap.classList.remove('hidden');
+      } else if (item.hm26) {
+        hmGrid.innerHTML = '';
+        hmGrid.classList.add('hidden');
+        hmSingleWrap.classList.remove('hidden');
+        const PITCH_NAMES = {
+          FF: '포심 (4-Seam)', SI: '싱커 (Sinker)', FC: '커터 (Cutter)',
+          SL: '슬라이더 (Slider)', ST: '스위퍼 (Sweeper)', SV: '슬러브 (Slurve)',
+          CU: '커브 (Curveball)', KC: '너클커브 (Knuckle Curve)',
+          CH: '체인지업 (Changeup)', FS: '스플리터 (Splitter)', KN: '너클볼 (Knuckleball)'
+        };
+        document.getElementById('sbHeatmapTitle').textContent = 'Profiler - Detail 히트맵 (상단: # Right / 하단: # Left)';
+        if (isP) {
+          const pv = (item.pv26 || []).slice().sort((a, b) => (b.pitches || 0) - (a.pitches || 0));
+          const handBadges = '<span class="px-2 py-0.5 rounded bg-slate-800 text-white font-bold">상단: # Right (우타)</span><span class="px-2 py-0.5 rounded bg-slate-600 text-white font-bold">하단: # Left (좌타)</span>';
+          const pitchBadges = pv.map((r, i) => `<span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold">${i + 1}. ${escapeHtml(PITCH_NAMES[r.type] || r.type)} <span class="text-indigo-500">(${r.pitches ?? '-'}구)</span></span>`).join('');
+          hmLegend.innerHTML = handBadges + pitchBadges;
+        } else {
+          hmLegend.innerHTML = `
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-white font-bold">상단: # Right (우투)</span>
+            <span class="px-2 py-0.5 rounded bg-slate-600 text-white font-bold">하단: # Left (좌투)</span>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 font-bold">1열: Fastball (패스트볼)</span>
+            <span class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-900 font-bold">2열: Breaking (변화구)</span>
+            <span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 font-bold">3열: Offspeed (오프스피드)</span>`;
+        }
+        hmImg.src = item.hm26;
+        hmWrap.classList.remove('hidden');
+      } else {
+        hmWrap.classList.add('hidden');
+        hmImg.removeAttribute('src');
+        hmLegend.innerHTML = '';
+      }
+
+      // Section 2: Pitch Value 2026 (for pitchers)
+      const detailTitle = document.getElementById('sbDetailSectionTitle');
+      const detailTableWrap = document.getElementById('sbDetailTableWrap');
+      const detailEmpty = document.getElementById('sbDetailEmpty');
+      const detailExplainBox = document.getElementById('sbDetailExplainBox');
+      detailExplainBox.classList.add('hidden');
+      const thBtn = (label, key, align = 'right') => `<th data-detail-term="${escapeHtml(label)}" data-detail-key="${escapeHtml(key)}" class="px-1.5 sm:px-2 py-1 text-${align} cursor-pointer hover:bg-indigo-50 hover:text-indigo-700 transition select-none" title="클릭하여 설명 보기">${escapeHtml(label)} <span class="text-indigo-400 font-bold">?</span></th>`;
+      if (isP) {
+        detailTitle.textContent = '2. 세부 스탯 (2026 구종별 Pitch Value)';
+        const pvRows = item.pv26 || [];
+        if (pvRows.length > 0) {
+          document.getElementById('sbDetailTableHead').innerHTML = `<tr>
+            ${thBtn('구종', '구종', 'left')}
+            ${thBtn('Grade', 'Grade')}
+            ${thBtn('투구수', '투구수')}
+            ${thBtn('비중%', '비중%')}
+            ${thBtn('구속', '구속')}
+            ${thBtn('xPV', 'xPV')}
+            ${thBtn('xPV/100', 'xPV/100')}
+            ${thBtn('CSW%', 'CSW%')}
+            ${thBtn('SwStr%', 'SwStr%')}
+            ${thBtn('Whiff%', 'Whiff%')}
+            ${thBtn('GB%', 'GB%')}
+            ${thBtn('xwOBAcon', 'xwOBAcon')}
+            ${thBtn('wOBAcon', 'wOBAcon')}
+            ${thBtn('Putaway%', 'Putaway%')}
+          </tr>`;
+          const f1 = v => v != null && Number.isFinite(v) ? v.toFixed(1) : '-';
+          const f3 = v => v != null && Number.isFinite(v) ? v.toFixed(3).replace(/^0/, '') : '-';
+          document.getElementById('sbDetailTableBody').innerHTML = pvRows.map(r => {
+            const xpvCls = r.xpv > 0 ? 'text-emerald-700 font-bold' : (r.xpv < 0 ? 'text-rose-600 font-bold' : 'text-slate-700');
+            const grdCls = r.grade >= 60 ? 'text-indigo-700 font-extrabold' : 'text-slate-800 font-semibold';
+            return `<tr class="hover:bg-slate-50">
+              <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">${escapeHtml(r.type)}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right ${grdCls}">${r.grade ?? '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${r.pitches ?? '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${r.pitch_pct != null ? r.pitch_pct.toFixed(1) + '%' : '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${f1(r.velo)}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right ${xpvCls}">${r.xpv != null ? (r.xpv > 0 ? '+' : '') + r.xpv.toFixed(1) : '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right ${xpvCls}">${r.xpv_100 != null ? (r.xpv_100 > 0 ? '+' : '') + r.xpv_100.toFixed(1) : '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${r.csw_pct != null ? r.csw_pct.toFixed(1) + '%' : '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${r.swstr_pct != null ? r.swstr_pct.toFixed(1) + '%' : '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${r.whiff_pct != null ? r.whiff_pct.toFixed(1) + '%' : '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${r.gb_pct != null ? r.gb_pct.toFixed(1) + '%' : '-'}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${f3(r.xwobacon)}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${f3(r.wobacon)}</td>
+              <td class="px-1.5 sm:px-2 py-0.5 text-right">${r.putaway_pct != null ? r.putaway_pct.toFixed(1) + '%' : '-'}</td>
+            </tr>`;
+          }).join('');
+          detailTableWrap.classList.remove('hidden');
+          detailEmpty.classList.add('hidden');
+        } else {
+          detailTableWrap.classList.add('hidden');
+          detailEmpty.textContent = '2026 구종별 Pitch Value 데이터가 없는 투수입니다.';
+          detailEmpty.classList.remove('hidden');
+        }
+      } else {
+        detailTitle.textContent = '2. 세부 스탯 (타구 유형 비율 · 2026)';
+        if (s26) {
+          document.getElementById('sbDetailTableHead').innerHTML = `<tr>
+            <th class="px-1.5 sm:px-2 py-1">구분</th>
+            ${thBtn('땅볼 (GB%)', 'GB%')}
+            ${thBtn('라인드라이브 (LD%)', 'LD%')}
+            ${thBtn('플라이볼 (FB%)', 'FB%')}
+            ${thBtn('내야팝업 (PU%)', 'PU%')}
+            ${thBtn('HR/FB%', 'HR/FB%')}
+          </tr>`;
+          const fp = v => v != null && Number.isFinite(v) ? v.toFixed(1) + '%' : '-';
+          document.getElementById('sbDetailTableBody').innerHTML = `<tr class="hover:bg-slate-50">
+            <td class="px-1.5 sm:px-2 py-0.5 font-bold text-slate-900">2026 인플레이 타구</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${fp(s26.gb_pct)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${fp(s26.ld_pct)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${fp(s26.fb_pct)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold">${fp(s26.pu_pct)}</td>
+            <td class="px-1.5 sm:px-2 py-0.5 text-right font-semibold text-indigo-700">${fp(s26.hr_fb_pct)}</td>
+          </tr>`;
+          detailTableWrap.classList.remove('hidden');
+          detailEmpty.classList.add('hidden');
+        } else {
+          detailTableWrap.classList.add('hidden');
+          detailEmpty.textContent = '2026 타자 세부 스탯 데이터가 없습니다.';
+          detailEmpty.classList.remove('hidden');
+        }
+      }
+      document.querySelectorAll('#sbDetailTableHead th[data-detail-term]').forEach(th => {
+        th.addEventListener('click', () => {
+          const term = th.dataset.detailTerm;
+          const gKey = th.dataset.detailKey;
+          document.getElementById('sbDetailTermTitle').textContent = term;
+          document.getElementById('sbDetailTermDesc').textContent = SABER_GLOSSARY[gKey] || SABER_GLOSSARY[term] || '해당 지표에 대한 설명이 없습니다.';
+          detailExplainBox.classList.remove('hidden');
+        });
+      });
+    }
+
+    document.getElementById('saberModePitcherBtn').addEventListener('click', () => { state.saberMode = 'pitcher'; state.saberSort = { col: 'war26', dir: -1 }; renderSaberTab(); });
+    document.getElementById('saberModeBatterBtn').addEventListener('click', () => { state.saberMode = 'batter'; state.saberSort = { col: 'war26', dir: -1 }; renderSaberTab(); });
+    document.getElementById('saberTeamFilter').addEventListener('change', e => { state.saberTeam = e.target.value; renderSaberTab(); });
+    document.getElementById('saberRoleFilter').addEventListener('change', e => { state.saberRole = e.target.value; renderSaberTab(); });
+    document.getElementById('saberSelectFilter').addEventListener('change', e => {
+      const val = e.target.value === '' ? null : Number(e.target.value);
+      if (state.saberMode === 'pitcher') state.selectedSaberPitcherIdx = val;
+      else state.selectedSaberBatterIdx = val;
+      renderSaberTab();
+    });
+    document.getElementById('saberSearch').addEventListener('input', e => { state.saberQuery = e.target.value; renderSaberTab(); });
+    document.getElementById('saberResetBtn').addEventListener('click', () => {
+      state.saberTeam = 'ALL';
+      state.saberRole = 'ALL';
+      state.saberQuery = '';
+      if (state.saberMode === 'pitcher') state.selectedSaberPitcherIdx = null;
+      else state.selectedSaberBatterIdx = null;
+      state.saberSort = { col: 'war26', dir: -1 };
+      document.getElementById('saberTeamFilter').value = 'ALL';
+      document.getElementById('saberRoleFilter').value = 'ALL';
+      document.getElementById('saberSearch').value = '';
+      renderSaberTab();
+    });
+    document.getElementById('sbTermCloseBtn').addEventListener('click', () => document.getElementById('sbTermExplainBox').classList.add('hidden'));
+    document.getElementById('sbGlossaryToggleBtn').addEventListener('click', () => document.getElementById('sbGlossaryPanel').classList.toggle('hidden'));
+    document.getElementById('sbGlossaryCloseBtn').addEventListener('click', () => document.getElementById('sbGlossaryPanel').classList.add('hidden'));
+    document.getElementById('sbHeatmapImg').addEventListener('click', () => {
+      const src = document.getElementById('sbHeatmapImg').getAttribute('src');
+      if (!src) return;
+      document.getElementById('hmZoomImg').src = src;
+      document.getElementById('hmZoomModal').classList.remove('hidden');
+    });
+    document.getElementById('hmZoomModal').addEventListener('click', () => {
+      document.getElementById('hmZoomModal').classList.add('hidden');
+    });
+    // Initial render via external JSON fetch
+    async function initDashboard() {
+      const kpi = document.getElementById('teamKpiRow');
+      if (kpi) {
+        kpi.innerHTML = '<div class="col-span-full bg-white border border-slate-200 rounded-xl p-4 text-sm text-slate-600 font-medium">데이터를 불러오는 중입니다...</div>';
+      }
+      try {
+        const res = await fetch('./npb_data_ko.json');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        hydrateData(data);
+        renderTeamsTab();
+      } catch (err) {
+        console.error('Failed to load npb_data_ko.json:', err);
+        if (kpi) {
+          kpi.innerHTML = '<div class="col-span-full bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm font-semibold">데이터 파일(<code>npb_data_ko.json</code>)을 불러오지 못했습니다. 웹 호스팅(Netlify, Cloudflare Pages 등)에 <code>index.html</code>과 <code>npb_data_ko.json</code>을 같은 폴더에 함께 올려서 접속해 주세요.</div>';
+        }
+      }
+    }
+    initDashboard();
+  </script>
+
+</body>
+</html>
