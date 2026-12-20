@@ -1366,6 +1366,7 @@
       async function doSync(rescan) {
         const btn = document.getElementById(rescan ? 'btnRescanLocal' : 'btnSyncLocal');
         btn.disabled = true;
+        armSyncHeartbeat();
         setBanner(rescan ? '전체 메모리 재스캔 중...' : '로컬 연동 서버(127.0.0.1:8765)에서 데이터 가져오는 중...');
         try {
           const res = await fetch(rescan ? `${SYNC_URL}?rescan=1` : SYNC_URL, { cache: 'no-store' });
@@ -1374,7 +1375,11 @@
           applyData(json, rescan ? '전체 재스캔' : '로컬 연동');
           setBanner(`연동 완료 — 타자 ${json.batters?.length || 0}명 · 투수 ${json.pitchers?.length || 0}명`, 'ok');
         } catch (err) {
-          setBanner(`연동 실패: ${err.message} (prospi_sync.exe 실행 여부를 확인하거나 JSON 불러오기를 이용하세요)`, 'err');
+          const isHttps = location.protocol === 'https:';
+          const hint = isHttps
+            ? '브라우저의 로컬 네트워크 권한(주소창 왼쪽 → 기기에 있는 앱 허용 후 새로고침)을 확인하거나 JSON 불러오기를 이용하세요.'
+            : 'prospi_sync.exe 실행 여부를 확인하거나 JSON 불러오기를 이용하세요.';
+          setBanner(`연동 실패: ${err.message} (${hint})`, 'err');
         } finally {
           btn.disabled = false;
         }
@@ -1585,14 +1590,19 @@
         }
       })();
 
-      // exe 실행 시 이미 열려 있는 대시보드 탭을 감지할 수 있도록 주기적으로 /ping 전송
-      (function startHeartbeat() {
-        const sendPing = () => {
-          fetch(PING_URL, { method: 'GET', cache: 'no-store', mode: 'cors' }).catch(() => {});
-        };
-        sendPing();
-        setInterval(sendPing, 1000);
-      })();
+      // 초기 진입 시 불필요한 1초 /ping 루프는 비활성화 (연동 버튼 클릭 시에만 로컬 서버 호출)
+      let pingTimer = null;
+      const sendPingOnce = () => {
+        fetch(PING_URL, { method: 'GET', cache: 'no-store', mode: 'cors' }).catch(() => {});
+      };
+      const armSyncHeartbeat = () => {
+        sendPingOnce();
+        if (pingTimer) clearInterval(pingTimer);
+        pingTimer = setInterval(sendPingOnce, 2000);
+        setTimeout(() => {
+          if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        }, 12000);
+      };
     })();
   </script>
 </body>
