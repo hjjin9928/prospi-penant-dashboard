@@ -431,7 +431,7 @@
         return email;
       };
 
-      let currentUser = null; // Supabase user object ({ id, email })
+      let currentUser = null;
       let suppressCloudUpload = false;
 
       const updateAuthUI = () => {
@@ -590,8 +590,6 @@
         '내야안타율': '전체 안타 중 내야안타가 차지하는 비율(%)입니다.',
         '도루성공률': '도루 시도 대비 성공 비율(%)입니다.',
         '득점권': '주자 2·3루 상황 타율입니다.',
-        '대좌타 피타율': '좌타자 상대 피안타율입니다.',
-        '대우타 피타율': '우타자 상대 피안타율입니다.',
         '대좌투 타율': '좌투수 상대 타율입니다.',
         '대우투 타율': '우투수 상대 타율입니다.',
       };
@@ -659,15 +657,6 @@
         );
         el.classList.remove('hidden');
       };
-
-      function mean(arr, fn) {
-        let s = 0, c = 0;
-        for (const x of arr) {
-          const v = fn(x);
-          if (v != null && Number.isFinite(Number(v))) { s += Number(v); c++; }
-        }
-        return c > 0 ? s / c : null;
-      }
 
       function wMean(arr, vFn, wFn) {
         let n = 0, d = 0;
@@ -1218,8 +1207,6 @@
               { label: '피타율', val: fmtAvg3(f3.baa), avg: fmtAvg3(lgBaa) },
               { label: '피출루율', val: fmtAvg3(f3.bobp), avg: fmtAvg3(lgBobp) },
               { label: '피BABIP', val: fmtAvg3(f3.bbabip), avg: fmtAvg3(lgBbabip) },
-              { label: '대좌타 피타율', val: fmtAvg3(f3.vs_lhb_avg) },
-              { label: '대우타 피타율', val: fmtAvg3(f3.vs_rhb_avg) },
             ],
             role_bb: [
               { label: 'QS율', val: fmtN(f3.qs_pct, 1, '%'), avg: fmtN(lgQs, 1, '%'), accent: true },
@@ -1385,7 +1372,6 @@
         }
       }
 
-      // Wire events
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.getElementById('btnSyncLocal').addEventListener('click', () => doSync(false));
       document.getElementById('btnRescanLocal').addEventListener('click', () => doSync(true));
@@ -1481,7 +1467,6 @@
       document.getElementById('sbGlossaryToggleBtn').addEventListener('click', () => document.getElementById('sbGlossaryPanel').classList.toggle('hidden'));
       document.getElementById('sbGlossaryCloseBtn').addEventListener('click', () => document.getElementById('sbGlossaryPanel').classList.add('hidden'));
 
-      // Auth modal wiring (Supabase Auth with ID + Password)
       const authModal = document.getElementById('authModal');
       const authUsername = document.getElementById('authUsername');
       const authPassword = document.getElementById('authPassword');
@@ -1562,7 +1547,6 @@
         setBanner('로그아웃되었습니다.', 'info');
       });
 
-      // Initial render & restore session from Supabase (fallback to localStorage)
       renderSaber();
       (async function autoLoad() {
         if (sbClient) {
@@ -1590,7 +1574,6 @@
         }
       })();
 
-      // 초기 진입 시 불필요한 1초 /ping 루프는 비활성화 (연동 버튼 클릭 시에만 로컬 서버 호출)
       let pingTimer = null;
       const sendPingOnce = () => {
         fetch(PING_URL, { method: 'GET', cache: 'no-store', mode: 'cors' }).catch(() => {});
