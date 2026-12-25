@@ -241,6 +241,8 @@
                 <th class="px-2 py-1.5 text-right cursor-pointer hover:text-slate-900" data-pcol="fip26">FIP</th>
                 <th class="px-2 py-1.5 text-right cursor-pointer hover:text-slate-900" data-pcol="k9">K/9</th>
                 <th class="px-2 py-1.5 text-right cursor-pointer hover:text-slate-900" data-pcol="bb9">BB/9</th>
+                <th class="px-2 py-1.5 text-right cursor-pointer hover:text-slate-900" data-pcol="vsRhbAvg">우피타</th>
+                <th class="px-2 py-1.5 text-right cursor-pointer hover:text-slate-900" data-pcol="vsLhbAvg">좌피타</th>
                 <th class="px-2 py-1.5 text-right cursor-pointer hover:text-slate-900" data-pcol="war26">WAR</th>
               </tr>
             </thead>
@@ -376,6 +378,30 @@
     </section>
   </main>
 
+  <!-- Save Picker Modal -->
+  <div id="savePickerModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-slate-900 text-white rounded-2xl shadow-2xl border border-slate-700 w-full max-w-2xl max-h-[85vh] overflow-hidden flex flex-col">
+      <div class="px-5 py-3.5 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div>
+          <h3 id="savePickerTitle" class="text-base font-extrabold tracking-tight text-white">불러올 세이브 데이터 선택</h3>
+          <p class="text-xs text-slate-400 mt-0.5">세이브 슬롯을 클릭하면 해당 파일의 기록을 바로 불러옵니다.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="savePickerRefreshBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 cursor-pointer">새로고침</button>
+          <button id="savePickerCloseBtn" type="button" class="text-slate-400 hover:text-white font-bold text-lg px-2 cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div id="savePickerList" class="p-4 overflow-y-auto space-y-3 scrollbar-thin flex-1"></div>
+      <div class="px-5 py-3 bg-slate-950/80 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+        <span id="savePickerCount">데이터 0건</span>
+        <div class="flex items-center gap-2">
+          <button id="savePickerMemoryBtn" type="button" class="hidden px-3 py-1.5 rounded-lg font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-600 cursor-pointer">실행 중인 게임 메모리에서 연동</button>
+          <button id="savePickerCancelBtn" type="button" class="px-3 py-1.5 rounded-lg font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 cursor-pointer">닫기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Login Modal (Supabase Cloud Sync) -->
   <div id="authModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-6 space-y-4">
@@ -409,6 +435,7 @@
   <script>
     (function () {
       const SYNC_URL = 'http://127.0.0.1:8765/sync';
+      const SAVES_URL = 'http://127.0.0.1:8765/saves';
       const PING_URL = 'http://127.0.0.1:8765/ping';
       const STORAGE_KEY = 'prospi_npb_data_v1';
 
@@ -546,7 +573,15 @@
         'BB%': '상대 타자(또는 타석) 중 볼넷 비율(%)입니다.',
         'K-BB%': 'K%에서 BB%를 뺀 값(%)으로 투수의 순수 구위·제구 핵심 지표입니다.',
         'LOB%': '잔루율(Left On Base %). 출루시킨 주자를 실점 없이 막아낸 비율입니다.',
-        '피타율': '상대 타자 피안타율 추정치(피안타 ÷ (상대타자 - 볼넷))입니다.',
+        '피타율': '상대 타자 피안타율(피안타 ÷ 피타수)입니다.',
+        '우피타': '우타자 상대 피타율(우타 피안타 ÷ 우타 피타수)입니다.',
+        '좌피타': '좌타자 상대 피타율(좌타 피안타 ÷ 좌타 피타수)입니다.',
+        '대우타 피타율': '우타자 상대 피타율(우타 피안타 ÷ 우타 피타수)입니다.',
+        '대좌타 피타율': '좌타자 상대 피타율(좌타 피안타 ÷ 좌타 피타수)입니다.',
+        '우피안': '우타자에게 허용한 피안타 수입니다.',
+        '좌피안': '좌타자에게 허용한 피안타 수입니다.',
+        '득점권 피타율': '주자 2·3루 득점권 상황에서의 피타율입니다.',
+        '득점권 피안타': '주자 2·3루 득점권 상황에서 허용한 피안타 수입니다.',
         '피출루율': '상대 타자 피출루율 추정치((피안타 + 볼넷) ÷ 상대타자)입니다.',
         '피BABIP': '홈런을 제외한 인플레이 피타구의 안타 비율 추정치입니다.',
         'QS율': '퀄리티 스타트율(선발 등판 중 6이닝 이상 3자책 이하 비율)입니다.',
@@ -728,6 +763,9 @@
             k9: f3.k9 != null ? Number(f3.k9) : null,
             bb9: f3.bb9 != null ? Number(f3.bb9) : null,
             fip26: (s26.fip ?? f3.fip) != null ? Number(s26.fip ?? f3.fip) : null,
+            vsRhbAvg: f3.vs_rhb_avg != null ? Number(f3.vs_rhb_avg) : null,
+            vsLhbAvg: f3.vs_lhb_avg != null ? Number(f3.vs_lhb_avg) : null,
+            rispAvg: f3.risp_avg != null ? Number(f3.risp_avg) : null,
             war26: (s26.war ?? f3.war) != null ? Number(s26.war ?? f3.war) : null,
           };
         });
@@ -923,6 +961,8 @@
             <td class="px-2 py-1.5 text-right text-indigo-700 font-semibold">${fmtN(p.fip26, 2)}</td>
             <td class="px-2 py-1.5 text-right">${fmtN(p.k9, 2)}</td>
             <td class="px-2 py-1.5 text-right">${fmtN(p.bb9, 2)}</td>
+            <td class="px-2 py-1.5 text-right">${fmtAvg3(p.vsRhbAvg)}</td>
+            <td class="px-2 py-1.5 text-right">${fmtAvg3(p.vsLhbAvg)}</td>
             <td class="px-2 py-1.5 text-right text-indigo-700 font-bold">${fmtN(p.war26, 2)}</td>
           </tr>`).join('');
 
@@ -1135,6 +1175,9 @@
           const lgBbPct = wMean(pitchers, p => p.saber26.bb_pct, p => p.ipNum);
           const lgKBbPct = wMean(pitchers, p => p.saber26.k_bb_pct, p => p.ipNum);
           const lgBaa = wMean(pitchers, p => p.f3.baa, p => p.f3.tbf);
+          const lgVsRhb = wMean(pitchers, p => p.f3.vs_rhb_avg, p => p.f3.tbf);
+          const lgVsLhb = wMean(pitchers, p => p.f3.vs_lhb_avg, p => p.f3.tbf);
+          const lgPRisp = wMean(pitchers, p => p.f3.risp_avg, p => p.f3.tbf);
           const lgBobp = wMean(pitchers, p => p.f3.bobp, p => p.f3.tbf);
           const lgBbabip = wMean(pitchers, p => p.f3.bbabip, p => p.f3.tbf);
           const lgQs = wMean(pitchers, p => p.f3.qs_pct, p => p.gs);
@@ -1159,6 +1202,9 @@
               { label: 'BB/9', val: fmtN(item.bb9, 2), avg: fmtN(lgBb9, 2) },
               { label: 'K/BB', val: fmtN(f3.k_bb, 2), avg: fmtN(lgKbb, 2) },
               { label: 'LOB%', val: fmtN(f3.lob_pct, 1, '%'), avg: fmtN(lgLob, 1, '%') },
+              { label: '우피타', val: fmtAvg3(f3.vs_rhb_avg), avg: fmtAvg3(lgVsRhb) },
+              { label: '좌피타', val: fmtAvg3(f3.vs_lhb_avg), avg: fmtAvg3(lgVsLhb) },
+              { label: '득점권 피타율', val: fmtAvg3(f3.risp_avg), avg: fmtAvg3(lgPRisp) },
             ],
             basic: [
               { label: '경기', val: fmtInt(f3.g) },
@@ -1205,6 +1251,12 @@
               { label: 'K/BB', val: fmtN(f3.k_bb, 2), avg: fmtN(lgKbb, 2) },
               { label: 'WHIP', val: fmtN(item.whipNum, 2), avg: fmtN(lgWhip, 2) },
               { label: '피타율', val: fmtAvg3(f3.baa), avg: fmtAvg3(lgBaa) },
+              { label: '대우타 피타율', val: fmtAvg3(f3.vs_rhb_avg), avg: fmtAvg3(lgVsRhb), accent: true },
+              { label: '우피안', val: fmtInt(f3.vs_rhb_h) },
+              { label: '대좌타 피타율', val: fmtAvg3(f3.vs_lhb_avg), avg: fmtAvg3(lgVsLhb), accent: true },
+              { label: '좌피안', val: fmtInt(f3.vs_lhb_h) },
+              { label: '득점권 피타율', val: fmtAvg3(f3.risp_avg), avg: fmtAvg3(lgPRisp) },
+              { label: '득점권 피안타', val: fmtInt(f3.risp_h) },
               { label: '피출루율', val: fmtAvg3(f3.bobp), avg: fmtAvg3(lgBobp) },
               { label: '피BABIP', val: fmtAvg3(f3.bbabip), avg: fmtAvg3(lgBbabip) },
             ],
@@ -1350,17 +1402,120 @@
         renderAll();
       }
 
-      async function doSync(rescan) {
+      let savePickerPendingRescan = false;
+      const savePickerModal = document.getElementById('savePickerModal');
+      const savePickerList = document.getElementById('savePickerList');
+      const savePickerCount = document.getElementById('savePickerCount');
+      const savePickerMemoryBtn = document.getElementById('savePickerMemoryBtn');
+
+      function closeSavePicker() {
+        savePickerModal.classList.add('hidden');
+      }
+
+      async function openSavePicker(rescan) {
+        savePickerPendingRescan = !!rescan;
+        document.getElementById('savePickerTitle').textContent = rescan
+          ? '전체 재스캔 — 불러올 세이브 데이터 선택'
+          : '불러올 세이브 데이터 선택';
+        savePickerList.innerHTML = '<div class="py-10 text-center text-sm text-slate-300">세이브 파일 목록을 불러오는 중...</div>';
+        savePickerCount.textContent = '조회 중...';
+        savePickerMemoryBtn.classList.add('hidden');
+        savePickerModal.classList.remove('hidden');
+        armSyncHeartbeat();
+
+        try {
+          const res = await fetch(SAVES_URL, { cache: 'no-store' });
+          if (res.status === 404) {
+            closeSavePicker();
+            await doSync(rescan, null, null);
+            return;
+          }
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+          const saves = Array.isArray(json.saves) ? json.saves : [];
+          savePickerCount.textContent = `데이터 ${saves.length}건`;
+          if (json.game_running) {
+            savePickerMemoryBtn.classList.remove('hidden');
+          }
+
+          if (!saves.length) {
+            savePickerList.innerHTML = `
+              <div class="rounded-xl bg-slate-800/80 border border-slate-700 p-6 text-center space-y-3">
+                <div class="text-sm font-bold text-amber-300">찾은 페넌트 세이브 파일(Pennant*.dat)이 없습니다.</div>
+                <div class="text-xs text-slate-400">게임 저장 폴더(%APPDATA%\KONAMI\Prospi2026\ST\Savedata) 또는 실행 폴더를 확인하거나, 실행 중인 게임 메모리에서 바로 연동할 수 있습니다.</div>
+                <button id="savePickerFallbackSync" type="button" class="px-4 py-2 rounded-lg text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer">기본 연동 실행</button>
+              </div>`;
+            document.getElementById('savePickerFallbackSync')?.addEventListener('click', () => {
+              closeSavePicker();
+              doSync(rescan, '__memory__', '게임 메모리');
+            });
+            return;
+          }
+
+          savePickerList.innerHTML = saves.map((s, idx) => `
+            <button type="button" data-save-idx="${idx}"
+              class="w-full text-left rounded-xl border-2 border-stone-400/70 hover:border-sky-400 bg-gradient-to-br from-[#ece2d8] via-[#dfd2c5] to-[#d4c4b5] text-slate-900 p-3.5 shadow-md transition hover:-translate-y-0.5 cursor-pointer">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2.5 py-0.5 rounded bg-stone-600 text-white text-xs font-extrabold tracking-tight min-w-[54px] text-center">${esc(s.slot || '-')}</span>
+                  <span class="text-sm font-extrabold text-stone-700">${esc(s.mode || '페넌트 레이스')}</span>
+                </div>
+                <span class="text-xs font-semibold text-stone-600 tabular-nums">저장 일시: ${esc(s.saved_at || '-')}</span>
+              </div>
+              <div class="bg-white/95 border border-stone-300 rounded-lg px-3.5 py-2.5">
+                <div class="text-sm font-extrabold text-slate-900">${esc(s.title || s.filename)}</div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <span class="text-xs font-semibold text-slate-600">${esc(s.subtitle || s.filename)}</span>
+                  <span class="text-[11px] text-slate-400 font-mono">${esc(s.filename || '')}</span>
+                </div>
+              </div>
+            </button>
+          `).join('');
+
+          savePickerList.querySelectorAll('button[data-save-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const s = saves[Number(btn.dataset.saveIdx)];
+              closeSavePicker();
+              doSync(rescan, s.path, s.title || s.filename);
+            });
+          });
+        } catch (err) {
+          const isHttps = location.protocol === 'https:';
+          const hint = isHttps
+            ? '브라우저의 로컬 네트워크 권한(주소창 왼쪽 → 기기에 있는 앱 허용 후 새로고침)을 확인해 주세요.'
+            : 'prospi_sync_app-v20.py (또는 exe) 실행 여부를 확인해 주세요.';
+          savePickerCount.textContent = '연결 실패';
+          savePickerList.innerHTML = `
+            <div class="rounded-xl bg-rose-950/60 border border-rose-700/70 p-5 text-center space-y-2">
+              <div class="text-sm font-bold text-rose-200">로컬 연동 서버에 연결할 수 없습니다.</div>
+              <div class="text-xs text-rose-300/90">${esc(err.message)}</div>
+              <div class="text-xs text-slate-300 pt-1">${esc(hint)}</div>
+            </div>`;
+        }
+      }
+
+      async function doSync(rescan, selectedSave = null, saveLabel = null) {
         const btn = document.getElementById(rescan ? 'btnRescanLocal' : 'btnSyncLocal');
         btn.disabled = true;
         armSyncHeartbeat();
-        setBanner(rescan ? '전체 메모리 재스캔 중...' : '로컬 연동 서버(127.0.0.1:8765)에서 데이터 가져오는 중...');
+        setBanner(
+          saveLabel
+            ? `세이브 데이터 불러오는 중... (${saveLabel})`
+            : (rescan ? '전체 재스캔 중...' : '로컬 연동 서버(127.0.0.1:8765)에서 데이터 가져오는 중...')
+        );
         try {
-          const res = await fetch(rescan ? `${SYNC_URL}?rescan=1` : SYNC_URL, { cache: 'no-store' });
+          const params = new URLSearchParams();
+          if (rescan) params.set('rescan', '1');
+          if (selectedSave) params.set('save', selectedSave);
+          const url = params.toString() ? `${SYNC_URL}?${params.toString()}` : SYNC_URL;
+          const res = await fetch(url, { cache: 'no-store' });
           const json = await res.json();
           if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
-          applyData(json, rescan ? '전체 재스캔' : '로컬 연동');
-          setBanner(`연동 완료 — 타자 ${json.batters?.length || 0}명 · 투수 ${json.pitchers?.length || 0}명`, 'ok');
+          const label = json.save_info?.title
+            ? `세이브: ${json.save_info.title}`
+            : (saveLabel || (rescan ? '전체 재스캔' : '로컬 연동'));
+          applyData(json, label);
+          setBanner(`연동 완료 (${label}) — 타자 ${json.batters?.length || 0}명 · 투수 ${json.pitchers?.length || 0}명`, 'ok');
         } catch (err) {
           const isHttps = location.protocol === 'https:';
           const hint = isHttps
@@ -1372,9 +1527,20 @@
         }
       }
 
+      document.getElementById('savePickerCloseBtn').addEventListener('click', closeSavePicker);
+      document.getElementById('savePickerCancelBtn').addEventListener('click', closeSavePicker);
+      document.getElementById('savePickerRefreshBtn').addEventListener('click', () => openSavePicker(savePickerPendingRescan));
+      savePickerMemoryBtn.addEventListener('click', () => {
+        closeSavePicker();
+        doSync(savePickerPendingRescan, '__memory__', '게임 메모리');
+      });
+      savePickerModal.addEventListener('click', (e) => {
+        if (e.target === savePickerModal) closeSavePicker();
+      });
+
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-      document.getElementById('btnSyncLocal').addEventListener('click', () => doSync(false));
-      document.getElementById('btnRescanLocal').addEventListener('click', () => doSync(true));
+      document.getElementById('btnSyncLocal').addEventListener('click', () => openSavePicker(false));
+      document.getElementById('btnRescanLocal').addEventListener('click', () => openSavePicker(true));
       document.getElementById('btnUploadJson').addEventListener('click', () => document.getElementById('jsonFileInput').click());
       document.getElementById('jsonFileInput').addEventListener('change', (e) => {
         const file = e.target.files?.[0];
@@ -1440,7 +1606,7 @@
       });
       document.querySelectorAll('#tab-pitchers th[data-pcol]').forEach(th => th.addEventListener('click', () => {
         const c = th.dataset.pcol;
-        state.pitcherSort = { col: c, dir: state.pitcherSort.col === c ? -state.pitcherSort.dir : (c === 'eraNum' || c === 'whipNum' || c === 'fip26' || c === 'name_ko' ? 1 : -1) };
+        state.pitcherSort = { col: c, dir: state.pitcherSort.col === c ? -state.pitcherSort.dir : (c === 'eraNum' || c === 'whipNum' || c === 'fip26' || c === 'vsRhbAvg' || c === 'vsLhbAvg' || c === 'name_ko' ? 1 : -1) };
         renderPitchers();
       }));
 
