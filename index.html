@@ -387,6 +387,7 @@
           <p class="text-xs text-slate-400 mt-0.5">세이브 슬롯을 클릭하면 해당 파일의 기록을 바로 불러옵니다.</p>
         </div>
         <div class="flex items-center gap-2">
+          <button id="savePickerBrowseBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">다른 폴더 찾기</button>
           <button id="savePickerRefreshBtn" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 cursor-pointer">새로고침</button>
           <button id="savePickerCloseBtn" type="button" class="text-slate-400 hover:text-white font-bold text-lg px-2 cursor-pointer">✕</button>
         </div>
@@ -436,6 +437,7 @@
     (function () {
       const SYNC_URL = 'http://127.0.0.1:8765/sync';
       const SAVES_URL = 'http://127.0.0.1:8765/saves';
+      const BROWSE_SAVE_URL = 'http://127.0.0.1:8765/browse_save_dir';
       const PING_URL = 'http://127.0.0.1:8765/ping';
       const STORAGE_KEY = 'prospi_npb_data_v1';
 
@@ -1466,7 +1468,7 @@
                 <div class="text-sm font-extrabold text-slate-900">${esc(s.title || s.filename)}</div>
                 <div class="flex items-center justify-between gap-2 mt-1">
                   <span class="text-xs font-semibold text-slate-600">${esc(s.subtitle || s.filename)}</span>
-                  <span class="text-[11px] text-slate-400 font-mono">${esc(s.filename || '')}</span>
+                  <span class="text-[11px] text-slate-400 font-mono truncate max-w-[240px]" title="${esc(s.path || '')}">${esc(s.folder ? s.folder + '/' + s.filename : (s.filename || ''))}</span>
                 </div>
               </div>
             </button>
@@ -1530,6 +1532,21 @@
       document.getElementById('savePickerCloseBtn').addEventListener('click', closeSavePicker);
       document.getElementById('savePickerCancelBtn').addEventListener('click', closeSavePicker);
       document.getElementById('savePickerRefreshBtn').addEventListener('click', () => openSavePicker(savePickerPendingRescan));
+      document.getElementById('savePickerBrowseBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('savePickerBrowseBtn');
+        btn.disabled = true;
+        savePickerCount.textContent = '폴더 선택 창 대기 중...';
+        try {
+          const res = await fetch(BROWSE_SAVE_URL, { cache: 'no-store' });
+          const json = await res.json();
+          if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);
+          await openSavePicker(savePickerPendingRescan);
+        } catch (err) {
+          setBanner(`폴더 선택 실패: ${err.message}`, 'err');
+        } finally {
+          btn.disabled = false;
+        }
+      });
       savePickerMemoryBtn.addEventListener('click', () => {
         closeSavePicker();
         doSync(savePickerPendingRescan, '__memory__', '게임 메모리');
